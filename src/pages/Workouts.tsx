@@ -165,8 +165,8 @@ export function Workouts() {
                   entry.id,
                 );
               }}
-              onSave={async (date, data) => {
-                await save("session", date, sessionSchema.parse(data));
+              onSave={async (date, data, requestId) => {
+                await save("session", date, sessionSchema.parse(data), undefined, requestId);
               }}
             />
             <button
@@ -331,8 +331,8 @@ export function Workouts() {
           initialDate={session.date}
           editingId={session.id}
           onClose={() => setSession(null)}
-          onSave={async (date, data) => {
-            await save("session", date, sessionSchema.parse(data), session.id);
+          onSave={async (date, data, requestId) => {
+            await save("session", date, sessionSchema.parse(data), session.id, requestId);
             setSession(null);
             setTab("sessions");
           }}
