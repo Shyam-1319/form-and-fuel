@@ -69,7 +69,7 @@ export default function App() {
     return <div className="loading-screen">Opening your space…</div>;
   if (!demo && !user) return <Auth onLogin={() => void check()} />;
   return (
-    <DataProvider key={demo ? "demo" : user?.id} demo={demo}>
+    <DataProvider key={demo ? "demo" : user?.id} demo={demo} accountId={user?.id}>
       <Shell
         onLogout={() => {
           setUser(null);
