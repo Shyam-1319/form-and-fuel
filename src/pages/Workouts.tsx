@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ExerciseProgress } from "../components/ExerciseProgress";
 import {
   PlanWorkout,
+  listWorkoutDrafts,
   WorkoutLogger as SessionEditor,
 } from "../components/WorkoutLogger";
 import { Plus, Upload, ArrowUp, ArrowDown, Copy, Trash2 } from "lucide-react";
@@ -34,7 +35,7 @@ import {
   fmt,
 } from "../components/ui";
 export function Workouts() {
-  const { settings, save, remove, hasMore, loadMore } = useData();
+  const { settings, save, remove, hasMore, loadMore, accountId, demo } = useData();
   const plans = useEntries("plan"),
     sessions = useEntries("session"),
     activities = useEntries("activity");
@@ -42,12 +43,14 @@ export function Workouts() {
   const [plan, setPlan] = useState<{ id?: string; data: Plan } | null>(null);
   const [session, setSession] = useState<{
     id?: string;
+    draftIdentity?: string;
     date: string;
     data: Workout;
   } | null>(null);
   const [importing, setImporting] = useState(false);
   const [exercise, setExercise] = useState("");
   const today = dayInZone(new Date(), settings.timezone);
+  const drafts = listWorkoutDrafts(demo ? undefined : accountId);
   const history = sessions.filter(
     (s) =>
       !exercise ||
@@ -118,6 +121,18 @@ export function Workouts() {
           </div>
         }
       />
+      {drafts.length > 0 && (
+        <Card>
+          <h2>Unfinished workouts</h2>
+          <p className="muted">Resume saved sets from this device, including previous days.</p>
+          {drafts.map(({ identity, draft }) => (
+            <div className="section-heading" key={identity}>
+              <div><strong>{draft.data.title}</strong><p className="small muted">{draft.date}</p></div>
+              <button className="button" onClick={() => setSession({ draftIdentity: identity, date: draft.date, data: draft.data })}>Resume workout</button>
+            </div>
+          ))}
+        </Card>
+      )}
       <div className="toolbar">
         <div className="segmented">
           <button
@@ -152,6 +167,7 @@ export function Workouts() {
         <>
           <div className="workout-plans">
             <PlanWorkout
+              key={session ? "session-open" : "session-closed"}
               plans={plans}
               onEdit={(p) =>
                 setPlan({ id: p.id, data: structuredClone(p.data) })
@@ -327,6 +343,8 @@ export function Workouts() {
       )}
       {session && (
         <SessionEditor
+          key={session.id || session.draftIdentity || "manual"}
+          draftIdentity={session.draftIdentity}
           initial={session.data}
           initialDate={session.date}
           editingId={session.id}
