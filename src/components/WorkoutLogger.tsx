@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Play, Check, Plus } from "lucide-react";
 import { useData, useEntries } from "../lib/store";
 import {
@@ -9,6 +9,8 @@ import {
   type Entry,
   type Plan,
   type Workout,
+  sessionSchema,
+  daySchema,
 } from "../lib/domain";
 import {
   emptySet,
@@ -18,6 +20,20 @@ import {
 } from "../lib/workouts";
 import { readWorkbook, suggestMapping, mapWorkbook } from "../lib/importer";
 import { Action, Card, Field, Modal, fmt } from "./ui";
+
+type Draft = { date: string; data: Workout; requestId: string };
+function readDraft(key: string | null): Draft | null {
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    // Allow partially edited fields, including temporarily empty names.
+    if (!daySchema.safeParse(v.date).success || !Array.isArray(v.data?.exercises) || !Array.isArray(v.data?.planned) || typeof v.requestId !== "string") return null;
+    return v as Draft;
+  } catch { return null; }
+}
+
 
 export function PlanWorkout({
   plans,
@@ -30,7 +46,7 @@ export function PlanWorkout({
   onEdit: (plan: Entry<"plan">) => void;
   onDelete: (id: string) => Promise<void>;
   onUpdatePlan: (entry: Entry<"plan">, data: Plan) => Promise<void>;
-  onSave: (date: string, data: Workout) => Promise<void>;
+  onSave: (date: string, data: Workout, requestId?: string) => Promise<void>;
 }) {
   const { settings } = useData();
   const [planId, setPlanId] = useState("");
@@ -109,6 +125,7 @@ export function PlanWorkout({
       </Card>
       <WorkoutLogger
         key={`${plan.id}:${plan.updatedAt}:${index}`}
+        draftIdentity={`${plan.id}:${index}`}
         initial={sessionFromPlan(plan, index)}
         initialDate={dayInZone(new Date(), settings.timezone)}
         inline
@@ -193,6 +210,7 @@ export function PlanWorkout({
 export function WorkoutLogger({
   initial,
   initialDate,
+  draftIdentity,
   editingId,
   inline = false,
   onDirty,
@@ -201,24 +219,42 @@ export function WorkoutLogger({
 }: {
   initial: Workout;
   initialDate: string;
+  draftIdentity?: string;
   editingId?: string;
   inline?: boolean;
   onDirty?: (dirty: boolean) => void;
   onClose: () => void;
-  onSave: (date: string, data: Workout) => Promise<void>;
+  onSave: (date: string, data: Workout, requestId?: string) => Promise<void>;
 }) {
-  const [data, setData] = useState(initial);
-  const [date, setDate] = useState(initialDate);
+  const { settings, hasMore, loadMore, demo, accountId } = useData();
+  const key = !demo && accountId && !editingId ? `form-fuel-workout-draft:${accountId}:${draftIdentity || "manual"}` : null;
+  const [restored] = useState(() => readDraft(key));
+  const [data, setData] = useState(restored?.data ?? initial);
+  const [date, setDate] = useState(restored?.date ?? initialDate);
+  const requestId = useRef(restored?.requestId ?? crypto.randomUUID());
+  const [draftStatus, setDraftStatus] = useState(restored ? "Unfinished workout restored." : "");
+  function persist(nextData: Workout, nextDate: string) {
+    if (!key) return;
+    try {
+      localStorage.setItem(key, JSON.stringify({ data: nextData, date: nextDate, requestId: requestId.current }));
+      setDraftStatus("Draft saved on this device.");
+    } catch { setDraftStatus("Draft could not be saved on this device. Keep this screen open and save your workout."); }
+  }
+  function clearDraft() {
+    if (!key) return;
+    try { localStorage.removeItem(key); setDraftStatus(""); }
+    catch { setDraftStatus("Unable to remove the local draft."); }
+  }
   const [finished, setFinished] = useState(false);
   const sessions = useEntries("session"),
     activities = useEntries("activity");
-  const { settings, hasMore, loadMore } = useData();
   const imperial = settings.units === "imperial",
     unit = imperial ? "lb" : "kg";
   const displayWeight = (kg: number) =>
     imperial ? Math.round(kgToLb(kg) * 100) / 100 : kg;
   function update(value: Workout) {
     setData(value);
+    persist(value, date);
     onDirty?.(true);
   }
   function updateExercise(
@@ -251,6 +287,8 @@ export function WorkoutLogger({
         className="button secondary"
         onClick={() => {
           setData(structuredClone(initial));
+          setDate(initialDate);
+          requestId.current = crypto.randomUUID();
           setFinished(false);
         }}
       >
@@ -266,6 +304,15 @@ export function WorkoutLogger({
         </div>
         <span className="muted">{date}</span>
       </div>
+      {draftStatus && <p role="status" className="small muted">{draftStatus}</p>}
+      {key && draftStatus && <button className="text-button" onClick={() => {
+        if (!confirm("Discard this unfinished workout?")) return;
+        clearDraft();
+        setData(structuredClone(initial));
+        setDate(initialDate);
+        requestId.current = crypto.randomUUID();
+        onDirty?.(false);
+      }}>Discard draft</button>}
       {data.exercises.map((exercise, index) => {
         const planned = data.planned[index];
         const video = safeVideoUrl(planned?.videoUrl);
@@ -515,6 +562,7 @@ export function WorkoutLogger({
               value={date}
               onChange={(e) => {
                 setDate(e.target.value);
+                persist(data, e.target.value);
                 onDirty?.(true);
               }}
             />
@@ -555,7 +603,8 @@ export function WorkoutLogger({
       <div className="workout-save">
         <Action
           onClick={async () => {
-            await onSave(date, data);
+            await onSave(date, sessionSchema.parse(data), requestId.current);
+            clearDraft();
             setFinished(true);
             onDirty?.(false);
           }}
