@@ -43,6 +43,7 @@ export async function api<T>(
 }
 type Store = {
   demo: boolean;
+  accountId?: string;
   settings: Settings;
   entries: Entry[];
   loading: boolean;
@@ -87,9 +88,11 @@ const kinds: Kind[] = [
 ];
 export function DataProvider({
   demo,
+  accountId,
   children,
 }: {
   demo: boolean;
+  accountId?: string;
   children: ReactNode;
 }) {
   const [initial] = useState(() =>
@@ -255,6 +258,7 @@ export function DataProvider({
     <Context.Provider
       value={{
         demo,
+        accountId,
         settings,
         entries,
         loading,
