@@ -21,7 +21,21 @@ import {
 import { readWorkbook, suggestMapping, mapWorkbook } from "../lib/importer";
 import { Action, Card, Field, Modal, fmt } from "./ui";
 
-type Draft = { date: string; data: Workout; requestId: string };
+export type Draft = { date: string; data: Workout; requestId: string };
+export function listWorkoutDrafts(accountId?: string) {
+  const drafts: { identity: string; draft: Draft }[] = [];
+  if (!accountId) return drafts;
+  const prefix = `form-fuel-workout-draft:${accountId}:`;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(prefix)) continue;
+      const draft = readDraft(key);
+      if (draft) drafts.push({ identity: key.slice(prefix.length), draft });
+    }
+  } catch { /* Storage may be unavailable. */ }
+  return drafts.sort((a, b) => b.draft.date.localeCompare(a.draft.date));
+}
 function readDraft(key: string | null): Draft | null {
   if (!key) return null;
   try {
@@ -29,7 +43,7 @@ function readDraft(key: string | null): Draft | null {
     if (!raw) return null;
     const v = JSON.parse(raw);
     // Allow partially edited fields, including temporarily empty names.
-    if (!daySchema.safeParse(v.date).success || !Array.isArray(v.data?.exercises) || !Array.isArray(v.data?.planned) || typeof v.requestId !== "string") return null;
+    if (!daySchema.safeParse(v.date).success || typeof v.data?.title !== "string" || !Array.isArray(v.data?.exercises) || !Array.isArray(v.data?.planned) || typeof v.requestId !== "string") return null;
     return v as Draft;
   } catch { return null; }
 }
@@ -63,7 +77,7 @@ export function PlanWorkout({
   function change(action: () => void) {
     if (
       dirty &&
-      !confirm("Discard the sets you have entered for this workout?")
+      !confirm("Leave this workout? Saved drafts can be resumed later.")
     )
       return;
     setDirty(false);
@@ -149,7 +163,7 @@ export function PlanWorkout({
                 !file ||
                 (dirty &&
                   !confirm(
-                    "Discard entered sets before updating the plan's demonstration links?",
+                    "Update links and leave this workout? Saved drafts can be resumed later.",
                   ))
               )
                 return;
