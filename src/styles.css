@@ -337,10 +337,6 @@ input[type="file"] {
   background: #6f8955;
   border-radius: 0 4px 4px 0;
 }
-.nav-plus {
-  margin-left: auto;
-  opacity: 0.5;
-}
 .sidebar-bottom {
   margin-top: auto;
   padding-top: 40px;

@@ -11,7 +11,6 @@ import {
   Leaf,
   LayoutDashboard,
   Salad,
-  PlusCircle,
   Utensils,
   Dumbbell,
   Heart,
@@ -28,7 +27,7 @@ import { DataProvider, useData, api } from "./lib/store";
 import { Auth } from "./pages/Auth";
 import { Today } from "./pages/Today";
 import { Fueling } from "./pages/Fueling";
-import { FoodEditor, FoodHistory } from "./pages/Food";
+import { FoodHistory } from "./pages/Food";
 import { Workouts } from "./pages/Workouts";
 import { Health } from "./pages/Health";
 import { Progress } from "./pages/Progress";
@@ -37,7 +36,6 @@ import { Privacy } from "./pages/Privacy";
 const navigation = [
   ["", "Home", LayoutDashboard],
   ["fueling", "Fueling", Salad],
-  ["add-meal", "Add meal", PlusCircle],
   ["history", "Food history", Utensils],
   ["workouts", "Workouts", Dumbbell],
   ["health", "Health & recovery", Heart],
@@ -159,7 +157,6 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             >
               <Icon size={19} />
               {label}
-              {path === "add-meal" && <span className="nav-plus">+</span>}
             </NavLink>
           ))}
         </nav>
@@ -302,7 +299,15 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             <Routes>
               <Route path={demo ? "/demo" : "/"} element={<Today />} />
               <Route path={base + "/fueling"} element={<Fueling />} />
-              <Route path={`${base}/add-meal`} element={<FoodEditor />} />
+              <Route
+                path={`${base}/add-meal`}
+                element={
+                  <Navigate
+                    replace
+                    to={`${base}/fueling?meal=log&from=history&${location.search.slice(1)}`}
+                  />
+                }
+              />
               <Route path={`${base}/history`} element={<FoodHistory />} />
               <Route path={`${base}/workouts`} element={<Workouts />} />
               <Route path={`${base}/health`} element={<Health />} />

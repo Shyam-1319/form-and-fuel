@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   ChevronRight,
@@ -8,7 +8,7 @@ import {
   Utensils,
   Salad,
   LayoutDashboard,
-  PlusCircle,
+  Plus,
   Dumbbell,
   ChartNoAxesCombined,
   Droplet,
@@ -43,6 +43,7 @@ import { recipeMeal } from "../lib/meals";
 import { useFuelWeek } from "../lib/useFuelWeek";
 import { Modal, Action, Field, fmt } from "../components/ui";
 import { RecipeImport } from "../components/RecipeImport";
+import { FoodEditor } from "./Food";
 import plate from "../assets/fuel-plate.svg";
 import "../fueling.css";
 const colors = ["#9564d4", "#20a99f", "#efa532"],
@@ -172,6 +173,12 @@ export function Fueling() {
     [listener, setListener] = useState<Speech>(),
     [pending, setPending] = useState(false);
   const { week, monday, error, busy, update } = useFuelWeek(date);
+  const [params] = useSearchParams();
+  const editor = ["meal", "edit", "copy", "recipe"].some((key) =>
+    params.has(key),
+  ) && (
+    <FoodEditor key={params.toString()} initialDate={date} onSaved={setDate} />
+  );
   const recipes = useEntries("recipe"),
     meals = useEntries("meal"),
     water = useEntries("water");
@@ -193,6 +200,13 @@ export function Fueling() {
       (k) =>
         hasMore(k) &&
         (k === "recipe" ||
+          (k === "meal" &&
+            !!(params.get("edit") || params.get("copy")) &&
+            !entries.some(
+              (e) =>
+                e.kind === "meal" &&
+                e.id === (params.get("edit") || params.get("copy")),
+            )) ||
           !entries.some((e) => e.kind === k && e.date < monday)),
     );
     if (kind && !pageError)
@@ -202,14 +216,23 @@ export function Fueling() {
     return () => {
       active = false;
     };
-  }, [entries, monday, pageError, hasMore, loadMore]);
+  }, [entries, monday, pageError, hasMore, loadMore, params]);
   if (error || pageError)
     return (
-      <p role="alert" className="error">
-        {error || pageError} Reload to retry.
-      </p>
+      <>
+        {editor}
+        <p role="alert" className="error">
+          {error || pageError} Reload to retry.
+        </p>
+      </>
     );
-  if (!week) return <div className="loading-screen">Loading Fueling…</div>;
+  if (!week)
+    return (
+      <>
+        {editor}
+        <div className="loading-screen">Loading Fueling…</div>
+      </>
+    );
   const idx = dayIndex(date),
     day = week.days[idx],
     type = day.type,
@@ -395,10 +418,20 @@ export function Fueling() {
   );
   return (
     <>
+      {editor}
       <div className="fuel">
         <header className="between">
           <div>
-            <h1>Fueling</h1>
+            <div className="fuel-title">
+              <h1>Fueling</h1>
+              <Link
+                className="log-meal"
+                to={base + "/fueling?meal=log"}
+                aria-haspopup="dialog"
+              >
+                <Plus size={17} /> Log meal
+              </Link>
+            </div>
             <p className="tagline">
               {
                 {
@@ -649,7 +682,8 @@ export function Fueling() {
                 <Link
                   className="flex small"
                   style={{ color: "white" }}
-                  to={base + "/add-meal"}
+                  to={base + "/fueling?meal=photo"}
+                  aria-haspopup="dialog"
                 >
                   <Camera size={16} /> Photo or camera
                 </Link>
@@ -743,7 +777,7 @@ export function Fueling() {
                     <div className="grow">
                       <Link
                         className="ellipsis"
-                        to={base + "/add-meal?edit=" + x.id}
+                        to={base + "/fueling?edit=" + x.id}
                       >
                         {x.data.title}
                       </Link>
@@ -759,9 +793,9 @@ export function Fueling() {
               ) : (
                 <div className="fempty">
                   <p>No meals logged for this day.</p>
-                  <button className="fsecondary" onClick={() => manual()}>
+                  <Link className="fsecondary" to={base + "/fueling?meal=log"}>
                     + Log a meal
-                  </button>
+                  </Link>
                 </div>
               )}
             </div>
@@ -811,7 +845,10 @@ export function Fueling() {
                   Manage recipes →
                 </Link>
                 <div className="actions">
-                  <Link className="fsecondary" to={base + "/add-meal"}>
+                  <Link
+                    className="fsecondary"
+                    to={base + "/fueling?meal=recipe"}
+                  >
                     + Add recipe
                   </Link>
                   <button
@@ -1117,9 +1154,9 @@ export function Fueling() {
             <Salad />
             Fueling
           </Link>
-          <Link to={base + "/add-meal"}>
-            <PlusCircle />
-            Add meal
+          <Link to={base + "/history"}>
+            <Utensils />
+            History
           </Link>
           <Link to={base + "/workouts"}>
             <Dumbbell />

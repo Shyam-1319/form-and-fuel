@@ -6,6 +6,7 @@ test("favourites load an adjustable preview and recent meals repeat only after c
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo/add-meal");
+  await expect(page).toHaveURL(/\/demo\/fueling\?/);
   await page
     .getByLabel("Meal name", { exact: true })
     .fill("Favourite test oats");
@@ -79,7 +80,7 @@ test("favourites load an adjustable preview and recent meals repeat only after c
   });
   await card.getByRole("button", { name: "Remove from favourites" }).click();
   await card.getByRole("link", { name: "Load in meal editor" }).click();
-  await expect(page).toHaveURL(/\/add-meal\?recipe=/);
+  await expect(page).toHaveURL(/\/fueling\?recipe=/);
   await expect(page.getByRole("heading", { name: "What’s on your plate?" })).toBeVisible();
   await expect(page.getByLabel("Calories (kcal)", { exact: true })).toHaveValue(
     "300",

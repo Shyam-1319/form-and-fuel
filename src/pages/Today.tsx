@@ -98,7 +98,7 @@ export function Today() {
             <Link className="button secondary" to={base + "/fueling"}>
               Fueling
             </Link>
-            <Link className="button" to={`${base}/add-meal`}>
+            <Link className="button" to={`${base}/fueling?meal=log`}>
               <Plus size={18} /> Log a meal
             </Link>
           </div>
@@ -215,7 +215,7 @@ export function Today() {
                 .sort((a, b) => a.data.time.localeCompare(b.data.time))
                 .map((entry, i) => (
                   <Link
-                    to={`${base}/add-meal?edit=${entry.id}`}
+                    to={`${base}/fueling?edit=${entry.id}`}
                     className="meal-row"
                     key={entry.id}
                   >
@@ -243,7 +243,7 @@ export function Today() {
             ) : (
               <Empty>Your first meal is a good place to start.</Empty>
             )}
-            <Link className="add-row" to={`${base}/add-meal`}>
+            <Link className="add-row" to={`${base}/fueling?meal=log`}>
               <Plus size={17} /> Add a meal
             </Link>
           </Card>

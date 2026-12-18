@@ -1,6 +1,47 @@
 import { test, expect } from "@playwright/test";
 import { defaults } from "../../src/lib/domain";
 import { blankWeek } from "../../src/lib/fueling";
+test("the integrated meal editor keeps the selected day and edits in place", async ({
+  page,
+}) => {
+  await page.goto("/demo/fueling");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Add meal" }),
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    page
+      .getByRole("navigation", { name: "Fueling shortcuts" })
+      .getByRole("link", { name: "Add meal" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Previous", exact: true }).click();
+  const date = await page.getByLabel("Fueling date").inputValue();
+  await page.getByRole("link", { name: "Log meal", exact: true }).click();
+  const editor = page.getByRole("dialog");
+  await expect(editor).toBeVisible();
+  await editor.getByRole("button", { name: "Manual", exact: true }).click();
+  await expect(editor.locator('input[type="date"]')).toHaveValue(date);
+  await editor.getByLabel("Meal name", { exact: true }).fill("Test fruit");
+  await editor.getByLabel("Food name", { exact: true }).fill("Fruit");
+  await editor.getByLabel("Calories (kcal)", { exact: true }).fill("100");
+  expect(await editor.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await editor.getByRole("button", { name: "Confirm & save meal" }).click();
+  await expect(page).toHaveURL(/\/demo\/fueling$/);
+  await expect(page.getByLabel("Fueling date")).toHaveValue(date);
+  await page.getByRole("link", { name: "Test fruit", exact: true }).click();
+  await editor.getByLabel("Meal name", { exact: true }).fill("Edited fruit");
+  await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(
+    page.getByRole("link", { name: "Edited fruit", exact: true }),
+  ).toHaveCount(1);
+  await expect(
+    page.getByRole("link", { name: "Test fruit", exact: true }),
+  ).toHaveCount(0);
+});
 test("signed-in Fueling checks consent before estimation and waits for confirmation to save", async ({
   page,
 }) => {

@@ -2,7 +2,9 @@ import { test, expect } from "@playwright/test";
 test("photo preview requires consent and cancellation leaves diary unchanged", async ({
   page,
 }) => {
-  await page.goto("/demo/add-meal");
+  await page.goto("/demo/fueling");
+  await page.getByRole("link", { name: "Log meal", exact: true }).click();
+  await page.getByRole("button", { name: "Photo & AI", exact: true }).click();
   const image = await page.screenshot({ type: "jpeg" });
   await page
     .getByLabel("Meal photo (optional)", { exact: true })
@@ -31,6 +33,8 @@ test("photo preview requires consent and cancellation leaves diary unchanged", a
     page.getByAltText("Meal photo selected for analysis"),
   ).toHaveCount(0);
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo\/fueling$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Estimated meal", exact: true }),
   ).toHaveCount(0);

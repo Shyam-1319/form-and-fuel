@@ -31,7 +31,12 @@ test("camera captures locally, stops tracks and requires consent before an estim
     if (new URL(request.url()).pathname.startsWith("/api/"))
       apiCalls.push(request.url());
   });
-  await page.goto("/demo/add-meal");
+  await page.goto("/demo/fueling");
+  await page.getByRole("link", { name: "Photo or camera" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Open camera", exact: true }),
+  ).toBeInViewport();
   await page.getByRole("button", { name: "Open camera", exact: true }).click();
   const capture = page.getByRole("button", {
     name: "Capture food photo",
@@ -113,7 +118,7 @@ test("denied camera access offers upload fallback", async ({ page }) => {
       throw new DOMException("Denied", "NotAllowedError");
     };
   });
-  await page.goto("/demo/add-meal");
+  await page.goto("/demo/fueling?meal=photo");
   await page.getByRole("button", { name: "Open camera", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Camera access was blocked",
@@ -142,7 +147,7 @@ test("permission resolved after closing camera stops the late stream", async ({
       return stream;
     };
   });
-  await page.goto("/demo/add-meal");
+  await page.goto("/demo/fueling?meal=photo");
   await page.getByRole("button", { name: "Open camera", exact: true }).click();
   await expect
     .poll(() =>

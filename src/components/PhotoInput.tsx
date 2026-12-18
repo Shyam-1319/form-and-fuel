@@ -40,7 +40,6 @@ export function PhotoInput({
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          capture="environment"
           disabled={!available || camera}
           onChange={async (e) => {
             const file = e.target.files?.[0];

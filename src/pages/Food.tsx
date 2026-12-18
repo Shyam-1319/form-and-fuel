@@ -18,6 +18,7 @@ import {
   ArrowRight,
   BookOpen,
   Star,
+  X,
 } from "lucide-react";
 import { useData, useEntries, api } from "../lib/store";
 import {
@@ -32,8 +33,14 @@ import {
   type Meal,
 } from "../lib/domain";
 import { Heading, Card, Field, Action, Empty, fmt } from "../components/ui";
-export function FoodEditor() {
-  const { settings, demo, save } = useData();
+export function FoodEditor({
+  initialDate,
+  onSaved,
+}: {
+  initialDate: string;
+  onSaved: (date: string) => void;
+}) {
+  const { settings, demo, save, hasMore } = useData();
   const meals = useEntries("meal"),
     recipes = useEntries("recipe");
   const [params] = useSearchParams();
@@ -43,7 +50,35 @@ export function FoodEditor() {
   const selectedRecipe = recipes.find((r) => r.id === params.get("recipe"));
   const loadedRecipe = useRef<string | undefined>(undefined);
   const nav = useNavigate();
-  const base = useLocation().pathname.startsWith("/demo") ? "/demo" : "";
+  const base = demo ? "/demo" : "";
+  const destination =
+    base + (params.get("from") === "history" ? "/history" : "/fueling");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const mode = params.get("meal");
+  const missing =
+    (params.has("edit") || params.has("copy")) && !original
+      ? "meal"
+      : params.has("recipe") && !selectedRecipe
+        ? "recipe"
+        : undefined;
+  const jump = (section: string) => {
+    const target = dialog.current?.querySelector<HTMLElement>("." + section);
+    target?.scrollIntoView({ block: "start" });
+    target
+      ?.querySelector<HTMLElement>(
+        "input:not(:disabled),textarea,button:not(:disabled)",
+      )
+      ?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    const panel = dialog.current!;
+    panel.showModal();
+    if (mode === "photo")
+      panel.querySelector(".meal-ai")?.scrollIntoView({ block: "start" });
+    else if (mode === "recipe" || original || selectedRecipe)
+      panel.querySelector(".meal-details")?.scrollIntoView({ block: "start" });
+    return () => panel.close();
+  }, [mode, original?.id, selectedRecipe?.id]);
   const [data, setData] = useState<Meal>(
     original?.data || {
       title: "",
@@ -55,9 +90,7 @@ export function FoodEditor() {
       assumptions: "",
     },
   );
-  const [date, setDate] = useState(
-    edit?.date || dayInZone(new Date(), settings.timezone),
-  );
+  const [date, setDate] = useState(edit?.date || initialDate);
   const [description, setDescription] = useState("");
   const [consent, setConsent] = useState(false);
   const [aiId, setAiId] = useState(crypto.randomUUID());
@@ -75,12 +108,14 @@ export function FoodEditor() {
         .catch(() => setPhotoEnabled(false));
   }, [demo]);
   useEffect(() => {
-    if (original)
+    if (original) {
+      if (edit) setDate(edit.date);
       setData({
         ...original.data,
         source: copy ? "copy" : original.data.source,
       });
-  }, [original, copy]);
+    }
+  }, [original, copy, edit]);
   useEffect(() => {
     if (
       selectedRecipe &&
@@ -146,362 +181,415 @@ export function FoodEditor() {
     });
   }
   return (
-    <>
-      <Heading
-        eyebrow="NOURISH YOUR DAY"
-        title={edit ? "Edit your meal." : "What’s on your plate?"}
-        description="Start with your own values or review an AI estimate. You’re always in control."
-      />
-      {!edit && (
-        <QuickMeals
-          onLoad={(meal) => {
-            setData(meal);
-            setDate(dayInZone(new Date(), settings.timezone));
-            setDescription("");
-            setImage(undefined);
-            setAiId(crypto.randomUUID());
-            setFactor("1");
-            setSavedNotice(
-              "Meal loaded into preview. Review it, then confirm to save.",
-            );
-          }}
-        />
-      )}
-      {savedNotice && (
-        <p className="success" role="status">
-          {savedNotice}
-        </p>
-      )}
-      <div className="editor-layout">
-        <div>
-          <Card>
-            <div className="section-heading">
-              <h2>
-                <Sparkles size={18} /> A helping hand
-              </h2>
-              <span className="pill">Optional AI</span>
-            </div>
-            <Field
-              label="Describe your meal"
-              hint="Include quantities, ingredients, and cooking method."
-            >
-              <textarea
-                rows={3}
-                placeholder="One 12-inch cheese pizza with 100 ml orange juice…"
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  setAiId(crypto.randomUUID());
-                }}
-                maxLength={3000}
-              />
-            </Field>
-            <PhotoInput
-              image={image}
-              onChange={(value) => {
-                setImage(value);
-                setConsent(false);
-                setAiId(crypto.randomUUID());
-              }}
-              available={photoEnabled}
-            />
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              {demo
-                ? "Use simulated AI in this fictional demo"
-                : image
-                  ? "Send this photo, description, dietary preferences and allergies to Groq for an estimate"
-                  : "Send this description, dietary preferences and allergies to Groq for an estimate"}
-            </label>
-            <Action
-              disabled={
-                (!description && !image) ||
-                !consent ||
-                (!!image && !photoEnabled)
-              }
-              onClick={analyze}
-            >
-              <Sparkles size={16} /> Estimate nutrition
-            </Action>
-            <p className="small muted">
-              Estimates are uncertain. Review portions and ingredients; AI
-              cannot guarantee allergen safety. Nothing is saved until you
-              confirm below.
-            </p>
-          </Card>
-          <Card>
-            <h2>{edit ? "Meal details" : "Review & make it yours"}</h2>
-            <div className="form-grid">
-              <Field label="Meal name">
-                <input
-                  value={data.title}
-                  onChange={(e) => setData({ ...data, title: e.target.value })}
-                  maxLength={160}
-                />
-              </Field>
-              <Field label="Category">
-                <select
-                  value={data.category}
-                  onChange={(e) =>
-                    setData({
-                      ...data,
-                      category: e.target.value as Meal["category"],
-                    })
-                  }
-                >
-                  {["Breakfast", "Lunch", "Dinner", "Snack"].map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={`Date (${settings.timezone})`}>
-                <input
-                  type="date"
-                  value={date}
-                  onChange={(e) => setDate(e.target.value)}
-                />
-              </Field>
-              <Field label="Time">
-                <input
-                  type="time"
-                  value={data.time}
-                  onChange={(e) => setData({ ...data, time: e.target.value })}
-                />
-              </Field>
-            </div>
-            {data.assumptions && (
-              <div className="notice">
-                <strong>
-                  {demo
-                    ? "Simulated AI estimate"
-                    : "AI estimate — please review"}
-                </strong>
-                <p>{data.assumptions}</p>
-              </div>
+    <dialog
+      ref={dialog}
+      className="fuel-editor"
+      aria-labelledby="fuel-editor-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        nav(destination, { replace: true });
+      }}
+    >
+      <div className="meal-toolbar">
+        <div className="section-heading">
+          <h2 id="fuel-editor-title">
+            {edit
+              ? "Edit your meal."
+              : mode === "recipe"
+                ? "Create a recipe"
+                : "What’s on your plate?"}
+          </h2>
+          <Link
+            replace
+            className="icon-button"
+            to={destination}
+            aria-label="Close meal editor"
+          >
+            <X size={20} />
+          </Link>
+        </div>
+        {!missing && (
+          <div className="meal-jumps">
+            {!edit && (
+              <button onClick={() => jump("quick-meals")}>Saved</button>
             )}
-            <div className="food-items">
-              {data.foods.map((food, index) => (
-                <div className="food-item" key={index}>
-                  <div className="section-heading">
-                    <span className="eyebrow">
-                      FOOD {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <button
-                      className="icon-button"
-                      disabled={data.foods.length === 1}
-                      aria-label={`Remove food ${index + 1}`}
-                      onClick={() =>
+            <button onClick={() => jump("meal-ai")}>Photo &amp; AI</button>
+            <button onClick={() => jump("meal-details")}>Manual</button>
+            <button onClick={() => jump("sticky-card")}>
+              {fmt(total.calories)} kcal · Review
+            </button>
+          </div>
+        )}
+      </div>
+      {missing ? (
+        <p className="meal-body" role="status">
+          {hasMore(missing)
+            ? "Loading your saved entry…"
+            : "This entry is unavailable. Close the editor and choose another meal."}
+        </p>
+      ) : (
+        <div className="meal-body">
+          {!edit && (
+            <QuickMeals
+              onLoad={(meal) => {
+                setData(meal);
+                setConsent(false);
+                setDescription("");
+                setImage(undefined);
+                setAiId(crypto.randomUUID());
+                setFactor("1");
+                setSavedNotice(
+                  "Meal loaded into preview. Review it, then confirm to save.",
+                );
+              }}
+            />
+          )}
+          {savedNotice && (
+            <p className="success" role="status">
+              {savedNotice}
+            </p>
+          )}
+          <div className="editor-layout">
+            <div>
+              <Card className="meal-ai">
+                <div className="section-heading">
+                  <h2>
+                    <Sparkles size={18} /> Photo &amp; AI estimate
+                  </h2>
+                  <span className="pill">Optional AI</span>
+                </div>
+                <Field
+                  label="Describe your meal"
+                  hint="Include quantities, ingredients, and cooking method."
+                >
+                  <textarea
+                    rows={3}
+                    placeholder="One 12-inch cheese pizza with 100 ml orange juice…"
+                    value={description}
+                    onChange={(e) => {
+                      setDescription(e.target.value);
+                      setAiId(crypto.randomUUID());
+                    }}
+                    maxLength={3000}
+                  />
+                </Field>
+                <PhotoInput
+                  image={image}
+                  onChange={(value) => {
+                    setImage(value);
+                    setConsent(false);
+                    setAiId(crypto.randomUUID());
+                  }}
+                  available={photoEnabled}
+                />
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={consent}
+                    onChange={(e) => setConsent(e.target.checked)}
+                  />
+                  {demo
+                    ? "Use simulated AI in this fictional demo"
+                    : image
+                      ? "Send this photo, description, dietary preferences and allergies to Groq for an estimate"
+                      : "Send this description, dietary preferences and allergies to Groq for an estimate"}
+                </label>
+                <Action
+                  disabled={
+                    (!description && !image) ||
+                    !consent ||
+                    (!!image && !photoEnabled)
+                  }
+                  onClick={analyze}
+                >
+                  <Sparkles size={16} /> Estimate nutrition
+                </Action>
+                <p className="small muted">
+                  Estimates are uncertain. Review portions and ingredients; AI
+                  cannot guarantee allergen safety. Nothing is saved until you
+                  confirm below.
+                </p>
+              </Card>
+              <Card className="meal-details">
+                <h2>{edit ? "Meal details" : "Review & make it yours"}</h2>
+                <div className="form-grid">
+                  <Field label="Meal name">
+                    <input
+                      value={data.title}
+                      onChange={(e) =>
+                        setData({ ...data, title: e.target.value })
+                      }
+                      maxLength={160}
+                    />
+                  </Field>
+                  <Field label="Category">
+                    <select
+                      value={data.category}
+                      onChange={(e) =>
                         setData({
                           ...data,
-                          foods: data.foods.filter((_, i) => i !== index),
+                          category: e.target.value as Meal["category"],
                         })
                       }
                     >
-                      <Trash2 size={16} />
-                    </button>
-                  </div>
-                  <div className="food-name-row">
-                    <Field label="Food name">
-                      <input
-                        value={food.name}
-                        onChange={(e) =>
-                          updateFood(index, "name", e.target.value)
-                        }
-                      />
-                    </Field>
-                    <Field label="Quantity">
-                      <input
-                        type="number"
-                        min="0.01"
-                        step="0.01"
-                        value={food.quantity}
-                        onChange={(e) =>
-                          updateFood(index, "quantity", e.target.value)
-                        }
-                      />
-                    </Field>
-                    <Field label="Unit">
-                      <input
-                        value={food.unit}
-                        onChange={(e) =>
-                          updateFood(index, "unit", e.target.value)
-                        }
-                      />
-                    </Field>
-                  </div>
-                  <div className="nutrient-inputs">
-                    {nutrients.map((n) => (
-                      <Field
-                        key={n}
-                        label={`${n === "carbs" ? "Carbs" : n[0].toUpperCase() + n.slice(1)} (${n === "calories" ? "kcal" : "g"})`}
-                      >
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.1"
-                          value={food[n]}
-                          onChange={(e) => updateFood(index, n, e.target.value)}
-                        />
-                      </Field>
-                    ))}
-                  </div>
-                  <p className="small muted">
-                    Values cover the whole portion above. Changing quantity
-                    alone does not recalculate them; use the explicit scaling
-                    control.
-                  </p>
+                      {["Breakfast", "Lunch", "Dinner", "Snack"].map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label={`Date (${settings.timezone})`}>
+                    <input
+                      type="date"
+                      value={date}
+                      onChange={(e) => setDate(e.target.value)}
+                    />
+                  </Field>
+                  <Field label="Time">
+                    <input
+                      type="time"
+                      value={data.time}
+                      onChange={(e) =>
+                        setData({ ...data, time: e.target.value })
+                      }
+                    />
+                  </Field>
                 </div>
-              ))}
+                {data.assumptions && (
+                  <div className="notice">
+                    <strong>
+                      {demo
+                        ? "Simulated AI estimate"
+                        : "AI estimate — please review"}
+                    </strong>
+                    <p>{data.assumptions}</p>
+                  </div>
+                )}
+                <div className="food-items">
+                  {data.foods.map((food, index) => (
+                    <div className="food-item" key={index}>
+                      <div className="section-heading">
+                        <span className="eyebrow">
+                          FOOD {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <button
+                          className="icon-button"
+                          disabled={data.foods.length === 1}
+                          aria-label={`Remove food ${index + 1}`}
+                          onClick={() =>
+                            setData({
+                              ...data,
+                              foods: data.foods.filter((_, i) => i !== index),
+                            })
+                          }
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                      <div className="food-name-row">
+                        <Field label="Food name">
+                          <input
+                            value={food.name}
+                            onChange={(e) =>
+                              updateFood(index, "name", e.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field label="Quantity">
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            value={food.quantity}
+                            onChange={(e) =>
+                              updateFood(index, "quantity", e.target.value)
+                            }
+                          />
+                        </Field>
+                        <Field label="Unit">
+                          <input
+                            value={food.unit}
+                            onChange={(e) =>
+                              updateFood(index, "unit", e.target.value)
+                            }
+                          />
+                        </Field>
+                      </div>
+                      <div className="nutrient-inputs">
+                        {nutrients.map((n) => (
+                          <Field
+                            key={n}
+                            label={`${n === "carbs" ? "Carbs" : n[0].toUpperCase() + n.slice(1)} (${n === "calories" ? "kcal" : "g"})`}
+                          >
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.1"
+                              value={food[n]}
+                              onChange={(e) =>
+                                updateFood(index, n, e.target.value)
+                              }
+                            />
+                          </Field>
+                        ))}
+                      </div>
+                      <p className="small muted">
+                        Values cover the whole portion above. Changing quantity
+                        alone does not recalculate them; use the explicit
+                        scaling control.
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <button
+                  className="button secondary"
+                  onClick={() =>
+                    setData({ ...data, foods: [...data.foods, emptyFood()] })
+                  }
+                >
+                  <Plus size={16} /> Add food
+                </button>
+                <Field label="Notes">
+                  <textarea
+                    value={data.notes}
+                    onChange={(e) =>
+                      setData({ ...data, notes: e.target.value })
+                    }
+                    maxLength={2000}
+                  />
+                </Field>
+              </Card>
             </div>
-            <button
-              className="button secondary"
-              onClick={() =>
-                setData({ ...data, foods: [...data.foods, emptyFood()] })
-              }
-            >
-              <Plus size={16} /> Add food
-            </button>
-            <Field label="Notes">
-              <textarea
-                value={data.notes}
-                onChange={(e) => setData({ ...data, notes: e.target.value })}
-                maxLength={2000}
-              />
-            </Field>
-          </Card>
-        </div>
-        <aside>
-          <Card className="sticky-card">
-            <p className="eyebrow">MEAL TOTAL</p>
-            <div className="big-total">
-              {fmt(total.calories)} <small>kcal</small>
-            </div>
-            {nutrients.slice(1).map((n) => (
-              <div className="rhythm-row" key={n}>
-                <span>
-                  {n === "carbs"
-                    ? "Carbohydrates"
-                    : n[0].toUpperCase() + n.slice(1)}
-                </span>
-                <strong>{fmt(total[n], 1)} g</strong>
-              </div>
-            ))}
-            <Field label="Multiply all portions and nutrients">
-              <input
-                type="number"
-                min="0.1"
-                max="100"
-                step="0.1"
-                value={factor}
-                onChange={(e) => setFactor(e.target.value)}
-              />
-            </Field>
-            <button
-              className="button secondary full"
-              disabled={!Number(factor)}
-              onClick={() => {
-                setData({
-                  ...data,
-                  foods: scaleFoods(data.foods, Number(factor)),
-                });
-                setFactor("1");
-              }}
-            >
-              Apply ×{factor || "…"}
-            </button>
-            <hr />
-            <Action
-              className="button full"
-              onClick={async () => {
-                const validated = mealSchema.parse(data);
-                await save("meal", date, validated, edit?.id, saveId);
-                nav(`${base}/history`);
-              }}
-            >
-              <Save size={16} />
-              {edit ? "Save changes" : "Confirm & save meal"}
-            </Action>
-            <Link className="button ghost full" to={`${base}/history`}>
-              Cancel
-            </Link>
-            <p className="small muted">
-              Saving records only the meal shown in this preview.
-            </p>
-            <SaveFavourite meal={data} />
-          </Card>
-          <Card>
-            <h3>
-              <BookOpen size={17} /> Saved meals & recipes
-            </h3>
-            <Field label="Recipe">
-              <select
-                value={recipeId}
-                onChange={(e) => setRecipeId(e.target.value)}
-              >
-                <option value="">Choose a recipe</option>
-                {recipes.map((r) => (
-                  <option value={r.id} key={r.id}>
-                    {r.data.title}
-                  </option>
+            <aside>
+              <Card className="sticky-card">
+                <p className="eyebrow">MEAL TOTAL</p>
+                <div className="big-total">
+                  {fmt(total.calories)} <small>kcal</small>
+                </div>
+                {nutrients.slice(1).map((n) => (
+                  <div className="rhythm-row" key={n}>
+                    <span>
+                      {n === "carbs"
+                        ? "Carbohydrates"
+                        : n[0].toUpperCase() + n.slice(1)}
+                    </span>
+                    <strong>{fmt(total[n], 1)} g</strong>
+                  </div>
                 ))}
-              </select>
-            </Field>
-            <Field label="Servings to log">
-              <input
-                type="number"
-                min="0.1"
-                step="0.1"
-                value={recipeServings}
-                onChange={(e) => setRecipeServings(e.target.value)}
-              />
-            </Field>
-            <button
-              className="button secondary"
-              disabled={!recipeId || !Number(recipeServings)}
-              onClick={() => {
-                const recipe = recipes.find((r) => r.id === recipeId)!;
-                setData({
-                  ...recipeMeal(recipe.data, Number(recipeServings)),
-                  time: data.time,
-                });
-              }}
-            >
-              Load into preview <ArrowRight size={15} />
-            </button>
-            <hr />
-            <Action
-              className="text-button"
-              onClick={async () => {
-                await save(
-                  "recipe",
-                  dayInZone(new Date(), settings.timezone),
-                  recipeSchema.parse({
-                    title: data.title,
-                    foods: data.foods,
-                    servings: 1,
-                    notes: data.notes,
-                    category: data.category,
-                    assumptions: data.assumptions,
-                  }),
-                );
-                setSavedNotice(
-                  "Saved as a 1-serving template. No diary entry created.",
-                );
-              }}
-            >
-              Save current meal as recipe
-            </Action>
-            <Link className="text-button" to={`${base}/history?recipes=1`}>
-              Manage recipes
-            </Link>
-          </Card>
-        </aside>
-      </div>
-    </>
+                <Field label="Multiply all portions and nutrients">
+                  <input
+                    type="number"
+                    min="0.1"
+                    max="100"
+                    step="0.1"
+                    value={factor}
+                    onChange={(e) => setFactor(e.target.value)}
+                  />
+                </Field>
+                <button
+                  className="button secondary full"
+                  disabled={!Number(factor)}
+                  onClick={() => {
+                    setData({
+                      ...data,
+                      foods: scaleFoods(data.foods, Number(factor)),
+                    });
+                    setFactor("1");
+                  }}
+                >
+                  Apply ×{factor || "…"}
+                </button>
+                <hr />
+                <Action
+                  className="button full"
+                  onClick={async () => {
+                    const validated = mealSchema.parse(data);
+                    await save("meal", date, validated, edit?.id, saveId);
+                    onSaved(date);
+                    nav(destination, { replace: true });
+                  }}
+                >
+                  <Save size={16} />
+                  {edit ? "Save changes" : "Confirm & save meal"}
+                </Action>
+                <Link className="button ghost full" replace to={destination}>
+                  Cancel
+                </Link>
+                <p className="small muted">
+                  Saving records only the meal shown in this preview.
+                </p>
+                <SaveFavourite meal={data} />
+              </Card>
+              <Card>
+                <h3>
+                  <BookOpen size={17} /> Saved meals & recipes
+                </h3>
+                <Field label="Recipe">
+                  <select
+                    value={recipeId}
+                    onChange={(e) => setRecipeId(e.target.value)}
+                  >
+                    <option value="">Choose a recipe</option>
+                    {recipes.map((r) => (
+                      <option value={r.id} key={r.id}>
+                        {r.data.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Servings to log">
+                  <input
+                    type="number"
+                    min="0.1"
+                    step="0.1"
+                    value={recipeServings}
+                    onChange={(e) => setRecipeServings(e.target.value)}
+                  />
+                </Field>
+                <button
+                  className="button secondary"
+                  disabled={!recipeId || !Number(recipeServings)}
+                  onClick={() => {
+                    const recipe = recipes.find((r) => r.id === recipeId)!;
+                    setData({
+                      ...recipeMeal(recipe.data, Number(recipeServings)),
+                      time: data.time,
+                    });
+                  }}
+                >
+                  Load into preview <ArrowRight size={15} />
+                </button>
+                <hr />
+                <Action
+                  className="text-button"
+                  onClick={async () => {
+                    await save(
+                      "recipe",
+                      dayInZone(new Date(), settings.timezone),
+                      recipeSchema.parse({
+                        title: data.title,
+                        foods: data.foods,
+                        servings: 1,
+                        notes: data.notes,
+                        category: data.category,
+                        assumptions: data.assumptions,
+                      }),
+                    );
+                    setSavedNotice(
+                      "Saved as a 1-serving template. No diary entry created.",
+                    );
+                  }}
+                >
+                  Save current meal as recipe
+                </Action>
+                <Link className="text-button" to={`${base}/history?recipes=1`}>
+                  Manage recipes
+                </Link>
+              </Card>
+            </aside>
+          </div>
+        </div>
+      )}
+    </dialog>
   );
 }
 export function FoodHistory() {
@@ -573,7 +661,10 @@ export function FoodHistory() {
             >
               <Copy size={17} /> Copy a day
             </button>
-            <Link className="button" to={`${base}/add-meal`}>
+            <Link
+              className="button"
+              to={`${base}/fueling?meal=log&from=history`}
+            >
               <Plus size={17} /> Add meal
             </Link>
           </div>
@@ -659,7 +750,7 @@ export function FoodHistory() {
               <div className="split">
                 <Link
                   className="text-button"
-                  to={`${base}/add-meal?recipe=${r.id}`}
+                  to={`${base}/fueling?recipe=${r.id}&from=history`}
                 >
                   Load in meal editor
                 </Link>
@@ -752,14 +843,14 @@ export function FoodHistory() {
                     <span>{fmt(totals(e.data.foods).calories)} kcal</span>
                     <Link
                       className="text-button"
-                      to={`${base}/add-meal?edit=${e.id}`}
+                      to={`${base}/fueling?edit=${e.id}&from=history`}
                     >
                       Edit
                     </Link>
                     <Link
                       className="text-button"
                       title="Copy to a new meal preview"
-                      to={`${base}/add-meal?copy=${e.id}`}
+                      to={`${base}/fueling?copy=${e.id}&from=history`}
                     >
                       <Copy size={16} /> Log again
                     </Link>
