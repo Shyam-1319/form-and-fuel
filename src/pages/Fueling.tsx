@@ -364,8 +364,12 @@ export function Fueling() {
     };
     s.onerror = () => setNotice("Could not hear you. Try keyboard dictation.");
     s.onend = () => setListener(undefined);
-    s.start();
-    setListener(s);
+    try {
+      s.start();
+      setListener(s);
+    } catch {
+      setNotice("Voice entry is unavailable. Try keyboard dictation.");
+    }
   }
   const fav = recipes.filter((r) => r.data.favourite).slice(0, 3);
   const quick = (
@@ -615,7 +619,8 @@ export function Fueling() {
                 />
                 <button
                   className="round lime"
-                  aria-label="Voice entry"
+                  aria-label={listener ? "Stop voice entry" : "Voice entry"}
+                  aria-pressed={!!listener}
                   onClick={voice}
                 >
                   <Mic size={17} />

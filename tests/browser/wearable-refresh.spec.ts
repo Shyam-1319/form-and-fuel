@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { defaults, dayInZone } from "../../src/lib/domain";
+import { blankWeek } from "../../src/lib/fueling";
 test("successful wearable sync refreshes Home without another sync or page reload", async ({
   page,
 }) => {
@@ -18,6 +19,7 @@ test("successful wearable sync refreshes Home without another sync or page reloa
         onboarded: true,
         timezone: "UTC",
       };
+    else if (url.pathname === "/api/fueling/week") json = blankWeek();
     else if (url.pathname === "/api/sync") {
       synced = true;
       calls++;

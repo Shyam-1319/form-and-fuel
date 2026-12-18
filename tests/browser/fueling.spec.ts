@@ -1,4 +1,117 @@
 import { test, expect } from "@playwright/test";
+import { defaults } from "../../src/lib/domain";
+import { blankWeek } from "../../src/lib/fueling";
+test("signed-in Fueling checks consent before estimation and waits for confirmation to save", async ({
+  page,
+}) => {
+  let estimates = 0,
+    writes = 0;
+  await page.route("**/api/**", async (route) => {
+    const request = route.request(),
+      path = new URL(request.url()).pathname;
+    let json: unknown;
+    if (path === "/api/auth/get-session") json = { user: { id: "synthetic" } };
+    else if (path === "/api/settings")
+      json = {
+        ...defaults,
+        displayName: "Test",
+        onboarded: true,
+        timezone: "UTC",
+      };
+    else if (path === "/api/fueling/week") json = blankWeek();
+    else if (path === "/api/records" && request.method() === "GET")
+      json = { items: [], cursor: null };
+    else if (path === "/api/ai") {
+      expect(request.postDataJSON()).toMatchObject({
+        consent: true,
+        description: "Test oats",
+        kind: "meal",
+      });
+      estimates++;
+      json = {
+        foods: [
+          {
+            name: "Oats",
+            quantity: 40,
+            unit: "g",
+            calories: 150,
+            protein: 5,
+            carbs: 27,
+            fat: 3,
+            fiber: 4,
+          },
+        ],
+        assumptions: "One bowl",
+        uncertainty: "Estimate",
+      };
+    } else if (path === "/api/records" && request.method() === "POST") {
+      writes++;
+      const record = request.postDataJSON();
+      expect(record).toMatchObject({
+        kind: "meal",
+        data: { title: "Test oats", method: "Typed", source: "ai" },
+      });
+      json = {
+        ...record,
+        id: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+    } else throw Error("Unexpected request " + path);
+    await route.fulfill({ json });
+  });
+  await page.goto("/fueling");
+  await page
+    .getByLabel("Tell your nutritionist what you ate…")
+    .fill("Test oats");
+  const estimate = page.getByRole("button", { name: "Estimate meal" });
+  await estimate.click();
+  await expect(page.getByRole("alert")).toContainText("consent");
+  expect(estimates).toBe(0);
+  await page.getByRole("checkbox", { name: /Send meal text/ }).check();
+  await estimate.click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(estimates).toBe(1);
+  expect(writes).toBe(0);
+  await page.getByRole("button", { name: "Save meal" }).click();
+  await expect(page.locator(".fuel .fhero").first()).toHaveText("150");
+  expect(writes).toBe(1);
+});
+test("Fueling accepts dictation only after tapping the microphone", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    class TestSpeech {
+      onresult?: (e: { results: { transcript: string }[][] }) => void;
+      onend?: () => void;
+      start() {
+        setTimeout(() => {
+          this.onresult?.({ results: [[{ transcript: "Test dictation" }]] });
+          this.onend?.();
+        }, 100);
+      }
+      abort() {
+        this.onend?.();
+      }
+    }
+    Object.assign(window, { SpeechRecognition: TestSpeech });
+  });
+  await page.goto("/demo/fueling");
+  const entry = page.getByLabel("Tell your nutritionist what you ate…");
+  await expect(entry).toHaveValue("");
+  expect(
+    await page.evaluate(() =>
+      (
+        document as Document & {
+          featurePolicy?: { allowsFeature(key: string): boolean };
+        }
+      ).featurePolicy?.allowsFeature("microphone"),
+    ),
+  ).toBe(true);
+  await page.getByRole("button", { name: "Voice entry" }).click();
+  await expect(entry).toHaveValue("Test dictation");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
 test("Fueling shares journal entries, plans, targets and shopping checks", async ({
   page,
 }) => {

@@ -4,6 +4,8 @@ const base = process.env.APP_URL || config.vars.APP_URL;
 for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling", "/api/health"]) {
   const response = await fetch(base + path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  if (path === "/fueling" && !response.headers.get("permissions-policy")?.includes("microphone=(self)"))
+    throw new Error("Fueling voice input permission policy is missing");
   if (path === "/api/health") {
     const result = await response.json();
     if (result.status !== "ok" || result.database !== true)
