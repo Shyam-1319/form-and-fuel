@@ -32,6 +32,7 @@ export function SaveFavourite({ meal }: { meal: Meal }) {
           "recipe",
           existing?.date || dayInZone(new Date(), settings.timezone),
           recipeSchema.parse({
+            prepInfo: existing?.data.prepInfo,
             title: validated.title,
             foods: validated.foods,
             servings: 1,

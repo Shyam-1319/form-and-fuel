@@ -31,6 +31,7 @@ export const foodSchema = z.object({
 });
 export type Food = z.infer<typeof foodSchema>;
 export const mealSchema = z.object({
+  method: z.enum(["Typed", "Voice", "Quick"]).optional(),
   title: z.string().trim().min(1).max(160),
   category: z.enum(["Breakfast", "Lunch", "Dinner", "Snack"]),
   time: z.string().regex(/^\d{2}:\d{2}$/),
@@ -39,7 +40,35 @@ export const mealSchema = z.object({
   source: z.enum(["manual", "ai", "copy", "recipe"]).default("manual"),
   assumptions: text.default(""),
 });
+export const dayTypes = ["Rest", "Tempo", "Long Run"] as const;
+export const aisles = ["Produce", "Protein", "Dairy", "Pantry"] as const;
+export const recipeInfo = z.object({
+  creator: z.string().max(120),
+  source: z.union([
+    z.literal(""),
+    z
+      .string()
+      .url()
+      .max(1000)
+      .regex(/^https:\/\//i),
+  ]),
+  platform: z.enum(["IG", "TikTok", "YT", "Home"]),
+  prep: z.number().min(0).max(10080),
+  best: z.enum(dayTypes),
+  steps: z.string().max(4000),
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(160),
+        unit: z.string().trim().min(1).max(30),
+        quantity: z.number().positive().max(100000),
+        aisle: z.enum(aisles),
+      }),
+    )
+    .max(60),
+});
 export const recipeSchema = z.object({
+  prepInfo: recipeInfo.optional(),
   title: z.string().trim().min(1).max(160),
   servings: z.number().positive().max(1000),
   foods: z.array(foodSchema).min(1).max(40),
@@ -154,6 +183,14 @@ export const sessionSchema = z.object({
     .max(100),
   activityId: z.string().max(100).nullable().default(null),
 });
+export const targetSchema = z.object({
+  calories: z.number().min(500).max(10000),
+  protein: positive,
+  carbs: positive,
+  fat: positive,
+  fiber: positive,
+  water: z.number().min(100).max(10000),
+});
 export const settingsSchema = z.object({
   displayName: z.string().trim().min(1).max(100),
   profilePhoto: z
@@ -173,14 +210,8 @@ export const settingsSchema = z.object({
   goals: text,
   preferences: text,
   allergies: text,
-  targets: z.object({
-    calories: z.number().min(500).max(10000),
-    protein: positive,
-    carbs: positive,
-    fat: positive,
-    fiber: positive,
-    water: z.number().min(100).max(10000),
-  }),
+  targets: targetSchema,
+  dayTargets: z.partialRecord(z.enum(dayTypes), targetSchema).optional(),
   heightCm: z.number().positive().max(300).nullable(),
   targetWeightKg: z.number().positive().max(500).nullable(),
   onboarded: z.boolean(),

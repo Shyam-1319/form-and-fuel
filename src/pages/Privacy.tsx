@@ -31,14 +31,27 @@ export function Privacy() {
       <p>
         When you explicitly request an enabled AI feature, Groq receives the
         information needed for that request: your meal description and relevant
-        dietary preferences, or a bounded selection of recent records for a
-        weekly review. AI is optional. Responses are estimates, and reviews are
-        temporary. There is no automatic paid-provider fallback. Review{" "}
+        dietary preferences, recipe captions you submit for import, a fueling
+        question with your targets, logged totals, preferences and allergies, or
+        a bounded selection of recent records for a weekly review. AI is
+        optional. Responses are estimates, and reviews are temporary. There is
+        no automatic paid-provider fallback. Review{" "}
         <a href="https://console.groq.com/docs/your-data">
           Groq’s current data-handling documentation
         </a>
         ; inference is generally not retained, but abuse-related exceptions and
         account settings apply.
+      </p>
+      <h2>Fueling and voice entry</h2>
+      <p>
+        Voice entry uses your browser’s speech recognition service, which may
+        process audio remotely. Form &amp; Fuel receives the transcript and does
+        not store voice recordings.
+      </p>
+      <p>
+        When you request a public TikTok caption, Form &amp; Fuel sends the
+        video link to TikTok. You can paste the caption yourself instead. Meal
+        plans, day types, and grocery checks are stored with your account.
       </p>
       <h2>Your wearable connection</h2>
       <p>

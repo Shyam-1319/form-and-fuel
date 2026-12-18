@@ -1833,12 +1833,14 @@ details p {
 @media (max-width: 760px) {
   .sidebar {
     transform: translateX(-100%);
+    visibility: hidden;
     transition: transform 0.2s;
     width: 230px;
     box-shadow: 10px 0 45px #142b2233;
   }
   .sidebar.open {
     transform: translateX(0);
+    visibility: visible;
   }
   .main-shell {
     margin: 0;

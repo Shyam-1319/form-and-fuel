@@ -5,6 +5,7 @@ import { ProfilePhoto } from "../components/ProfilePhoto";
 import { useData, api } from "../lib/store";
 import {
   settingsSchema,
+  dayTypes,
   defaults,
   dayInZone,
   cmToIn,
@@ -36,6 +37,13 @@ export function Settings({
 }) {
   const { settings, saveSettings, demo, reset, entries } = useData();
   const [value, setValue] = useState(settings);
+  const [targetType, setTargetType] = useState<
+    (typeof dayTypes)[number] | "Daily"
+  >("Daily");
+  const selectedTargets =
+    targetType === "Daily"
+      ? value.targets
+      : (value.dayTargets?.[targetType] ?? value.targets);
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [password, setPassword] = useState("");
@@ -223,6 +231,46 @@ export function Settings({
               {showTargets && (
                 <>
                   <h2>Daily targets</h2>
+                  {!onboarding && (
+                    <>
+                      <Field
+                        label="Training day"
+                        hint="Daily applies to every day unless you set a separate target for that type."
+                      >
+                        <select
+                          value={targetType}
+                          onChange={(e) => {
+                            setTargetType(e.target.value as typeof targetType);
+                            setNotice("");
+                          }}
+                        >
+                          {["Daily", ...dayTypes].map((v) => (
+                            <option key={v}>{v}</option>
+                          ))}
+                        </select>
+                      </Field>
+                      {targetType !== "Daily" &&
+                        value.dayTargets?.[targetType] && (
+                          <button
+                            className="text-button"
+                            onClick={() => {
+                              const next = { ...value.dayTargets };
+                              delete next[targetType];
+                              setValue({ ...value, dayTargets: next });
+                              setNotice("");
+                            }}
+                          >
+                            Use daily targets instead
+                          </button>
+                        )}
+                      <Link
+                        className="text-button"
+                        to={(demo ? "/demo" : "") + "/fueling"}
+                      >
+                        Back to Fueling →
+                      </Link>
+                    </>
+                  )}
                   <p className="small muted">
                     Initial values are general placeholders, not a personalized
                     recommendation. No age, sex or activity assumptions are
@@ -230,7 +278,7 @@ export function Settings({
                     never change them.
                   </p>
                   <div className="form-grid">
-                    {Object.entries(value.targets).map(([key, num]) => (
+                    {Object.entries(selectedTargets).map(([key, num]) => (
                       <Field
                         key={key}
                         label={`${key[0].toUpperCase() + key.slice(1)} (${key === "calories" ? "kcal" : key === "water" ? (imperial ? "US fl oz" : "ml") : "g"})`}
@@ -244,19 +292,28 @@ export function Settings({
                               ? Number((num / 29.5735295625).toFixed(2))
                               : num
                           }
-                          onChange={(e) =>
-                            setValue({
-                              ...value,
-                              targets: {
-                                ...value.targets,
-                                [key]:
-                                  Number(e.target.value) *
-                                  (key === "water" && imperial
-                                    ? 29.5735295625
-                                    : 1),
-                              },
-                            })
-                          }
+                          onChange={(e) => {
+                            const targets = {
+                              ...selectedTargets,
+                              [key]:
+                                Number(e.target.value) *
+                                (key === "water" && imperial
+                                  ? 29.5735295625
+                                  : 1),
+                            };
+                            setNotice("");
+                            setValue(
+                              targetType === "Daily"
+                                ? { ...value, targets }
+                                : {
+                                    ...value,
+                                    dayTargets: {
+                                      ...value.dayTargets,
+                                      [targetType]: targets,
+                                    },
+                                  },
+                            );
+                          }}
                         />
                       </Field>
                     ))}

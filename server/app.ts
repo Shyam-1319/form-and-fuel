@@ -14,6 +14,7 @@ import {
 import { owned, decode, quota, type Row } from "./db";
 import { connect, status, sync } from "./intervals";
 import { analyze, isAiConfigured } from "./ai";
+import { weekSchema, blankWeek, startOfWeek } from "../src/lib/fueling";
 const writeSchema = z.object({
   kind: z.enum([
     "meal",
@@ -59,6 +60,73 @@ export async function handlePrivate(
       ai: isAiConfigured(env),
       photo: isAiConfigured(env) && env.AI_VISION_ENABLED === "true",
     });
+  if (path === "/api/fueling/caption" && method === "POST") {
+    const { url } = z
+      .object({
+        url: z
+          .string()
+          .max(500)
+          .regex(/^https:\/\/(?:www\.)?tiktok\.com\/@[\w.-]+\/video\/\d+\/?$/),
+      })
+      .parse(await readJson(request, 1024));
+    const response = await fetch(
+      "https://www.tiktok.com/oembed?url=" + encodeURIComponent(url),
+      { redirect: "error", signal: AbortSignal.timeout(8000) },
+    );
+    if (!response.ok)
+      throw new HttpError(422, "Paste the video caption manually.");
+    const data = (await response.json()) as {
+      title?: unknown;
+      author_name?: unknown;
+    };
+    if (typeof data.title !== "string" || !data.title.trim())
+      throw new HttpError(422, "No caption returned. Paste it manually.");
+    return json({
+      caption: data.title.slice(0, 3000),
+      creator:
+        typeof data.author_name === "string"
+          ? data.author_name.slice(0, 120)
+          : "",
+    });
+  }
+  if (path === "/api/fueling/week" && (method === "GET" || method === "PUT")) {
+    const monday = daySchema.parse(url.searchParams.get("monday"));
+    if (startOfWeek(monday) !== monday)
+      throw new HttpError(400, "Choose a Monday");
+    if (method === "GET") {
+      const row = await env.DB.prepare(
+        "SELECT revision,data FROM fueling_weeks WHERE user_id=? AND monday=?",
+      )
+        .bind(user.id, monday)
+        .first<{ revision: number; data: string }>();
+      return json(
+        row
+          ? { revision: row.revision, data: JSON.parse(row.data) }
+          : blankWeek(),
+      );
+    }
+    const { revision, data } = z
+      .object({ revision: z.number().int().nonnegative(), data: weekSchema })
+      .parse(await readJson(request, 450000));
+    const result =
+      revision === 0
+        ? await env.DB.prepare(
+            "INSERT INTO fueling_weeks(user_id,monday,revision,data) VALUES(?,?,1,?) ON CONFLICT(user_id,monday) DO NOTHING",
+          )
+            .bind(user.id, monday, JSON.stringify(data))
+            .run()
+        : await env.DB.prepare(
+            "UPDATE fueling_weeks SET data=?, revision=revision+1 WHERE user_id=? AND monday=? AND revision=?",
+          )
+            .bind(JSON.stringify(data), user.id, monday, revision)
+            .run();
+    if (!result.meta.changes)
+      throw new HttpError(
+        409,
+        "This week changed on another device. Reload and try again.",
+      );
+    return json({ revision: revision + 1, data });
+  }
   if (path === "/api/settings") {
     if (method === "GET") {
       const row = await env.DB.prepare(
@@ -409,7 +477,7 @@ export async function handleRequest(
     if (path === "/api/health" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
-          "SELECT version FROM schema_version WHERE version=3",
+          "SELECT version FROM schema_version WHERE version=4",
         ).first();
         await env.DB.prepare(
           "SELECT r.id,s.user_id,i.user_id,a.request_id,u.id,se.id,ac.id,v.id,rl.id,us.bucket FROM records r,settings s,integrations i,ai_requests a,user u,session se,account ac,verification v,rateLimit rl,usage us LIMIT 0",

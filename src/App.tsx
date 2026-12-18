@@ -10,6 +10,7 @@ import {
 import {
   Leaf,
   LayoutDashboard,
+  Salad,
   PlusCircle,
   Utensils,
   Dumbbell,
@@ -26,6 +27,7 @@ import {
 import { DataProvider, useData, api } from "./lib/store";
 import { Auth } from "./pages/Auth";
 import { Today } from "./pages/Today";
+import { Fueling } from "./pages/Fueling";
 import { FoodEditor, FoodHistory } from "./pages/Food";
 import { Workouts } from "./pages/Workouts";
 import { Health } from "./pages/Health";
@@ -34,6 +36,7 @@ import { Settings } from "./pages/Settings";
 import { Privacy } from "./pages/Privacy";
 const navigation = [
   ["", "Home", LayoutDashboard],
+  ["fueling", "Fueling", Salad],
   ["add-meal", "Add meal", PlusCircle],
   ["history", "Food history", Utensils],
   ["workouts", "Workouts", Dumbbell],
@@ -124,7 +127,13 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     if (accountRef.current) accountRef.current.open = false;
   }, [location.pathname]);
   return (
-    <div className="app-shell">
+    <div
+      className={
+        location.pathname === base + "/fueling" && settings.onboarded
+          ? "app-shell fuel-shell"
+          : "app-shell"
+      }
+    >
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -140,6 +149,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           {navigation.map(([path, label, Icon]) => (
             <NavLink
               key={path}
+              title={label}
+              aria-label={label}
               to={`${base}/${path}`}
               end={path === ""}
               className={({ isActive }) =>
@@ -290,6 +301,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           ) : (
             <Routes>
               <Route path={demo ? "/demo" : "/"} element={<Today />} />
+              <Route path={base + "/fueling"} element={<Fueling />} />
               <Route path={`${base}/add-meal`} element={<FoodEditor />} />
               <Route path={`${base}/history`} element={<FoodHistory />} />
               <Route path={`${base}/workouts`} element={<Workouts />} />

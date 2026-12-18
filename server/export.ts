@@ -8,6 +8,13 @@ export async function exportData(env: Env, userId: string) {
     .first<{ data: string }>();
   const now = new Date().toISOString();
   const metadata = {
+    fuelingWeeks: (
+      await env.DB.prepare(
+        "SELECT monday,data FROM fueling_weeks WHERE user_id=? ORDER BY monday",
+      )
+        .bind(userId)
+        .all<{ monday: string; data: string }>()
+    ).results.map((r) => ({ monday: r.monday, ...JSON.parse(r.data) })),
     format: "form-and-fuel-v1",
     exportedAt: now,
     units: {

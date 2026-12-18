@@ -18,6 +18,7 @@ import { quota } from "../server/db";
 import { HttpError, type Env } from "../server/types";
 import { readWorkbook, suggestMapping, mapWorkbook } from "../src/lib/importer";
 import { defaults, settingsSchema } from "../src/lib/domain";
+import { blankWeek } from "../src/lib/fueling";
 let mf: Miniflare, env: Env;
 const alice = { id: "alice", name: "Alice", email: "alice@example.test" },
   bob = { id: "bob", name: "Bob", email: "bob@example.test" };
@@ -80,6 +81,7 @@ beforeAll(async () => {
     "0001_initial.sql",
     "0002_activity_link.sql",
     "0003_import_provenance.sql",
+    "0004_fueling.sql",
   ]) {
     const sql = await readFile(`migrations/${filename}`, "utf8");
     for (const statement of sql
@@ -111,6 +113,48 @@ beforeEach(async () => {
       .run();
 });
 afterEach(() => vi.unstubAllGlobals());
+it("keeps fueling weeks private and rejects stale writes across devices", async () => {
+  const path = "/api/fueling/week?monday=2026-12-14";
+  const initial = blankWeek();
+  initial.data.days[0].type = "Tempo";
+  initial.data.checked = ["Produce|apple|piece|2"];
+  const put = () => handlePrivate(request(path, "PUT", initial), env, alice);
+  expect((await put()).status).toBe(200);
+  expect(await (await handlePrivate(request(path), env, bob)).json()).toEqual(
+    blankWeek(),
+  );
+  await expect(put()).rejects.toMatchObject({ status: 409 });
+  const loaded = (await (
+    await handlePrivate(request(path), env, alice)
+  ).json()) as typeof initial;
+  expect(loaded).toEqual({ ...initial, revision: 1 });
+  loaded.data.days[0].electrolytes = true;
+  expect(
+    (await handlePrivate(request(path, "PUT", loaded), env, alice)).status,
+  ).toBe(200);
+  await expect(
+    handlePrivate(request(path, "PUT", loaded), env, alice),
+  ).rejects.toMatchObject({ status: 409 });
+  const exported = await (
+    await handlePrivate(request("/api/export"), env, alice)
+  ).json();
+  expect(exported).toMatchObject({
+    fuelingWeeks: [{ monday: "2026-12-14", checked: initial.data.checked }],
+  });
+});
+it("limits caption requests to supported public TikTok links and returns text only", async () => {
+  const fetcher = vi.fn(async () =>
+    Response.json({ title: "Oats and milk", html: "untrusted markup" }),
+  );
+  vi.stubGlobal("fetch", fetcher);
+  const get = (url: string) =>
+    handlePrivate(request("/api/fueling/caption", "POST", { url }), env, alice);
+  await expect(get("https://example.org/")).rejects.toThrow();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(
+    await (await get("https://www.tiktok.com/@chef/video/123")).json(),
+  ).toEqual({ caption: "Oats and milk", creator: "" });
+});
 it("offers only configured Google sign-in, binds state and requests basic profile scopes", async () => {
   const configured = {
     ...env,
@@ -816,6 +860,52 @@ it("AI preview creates no meal and validates estimates; unavailable AI leaves ma
     ),
   ).rejects.toBeInstanceOf(HttpError);
   expect(provider.complete).toHaveBeenCalledTimes(1);
+});
+it("extracts a caption preview with only caption text sent to the provider", async () => {
+  const captions = ["Mix 40 g of oats with water. Simmer."];
+  const recipes = [
+    {
+      index: 0,
+      title: "Oats",
+      creator: "",
+      prep: 5,
+      best: "Rest",
+      steps: "Simmer.",
+      ingredients: [{ name: "Oats", unit: "g", quantity: 40, aisle: "Pantry" }],
+      calories: 150,
+      protein: 5,
+      carbs: 27,
+      fat: 3,
+      fiber: 4,
+      assumptions: "One serving",
+    },
+  ];
+  const result = await analyze(
+    {
+      ...env,
+      AI_ENABLED: "true",
+      GROQ_API_KEY: "synthetic",
+      GROQ_MODEL: "test",
+    },
+    alice.id,
+    {
+      requestId: crypto.randomUUID(),
+      kind: "caption",
+      captions,
+      description: "Do not forward",
+      consent: true,
+    },
+    {
+      complete: async (_, input) => {
+        expect(JSON.parse(input)).toEqual({ captions });
+        return { recipes };
+      },
+    },
+  );
+  expect(result).toEqual({ recipes });
+  expect(
+    await env.DB.prepare("SELECT COUNT(*) AS n FROM records").first("n"),
+  ).toBe(0);
 });
 it("enforces atomic quota limits under concurrent requests", async () => {
   const results = await Promise.allSettled(

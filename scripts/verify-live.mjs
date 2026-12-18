@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 const config = JSON.parse(readFileSync("wrangler.json", "utf8"));
 const base = process.env.APP_URL || config.vars.APP_URL;
-for (const path of ["/", "/demo", "/demo/workouts", "/api/health"]) {
+for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling", "/api/health"]) {
   const response = await fetch(base + path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   if (path === "/api/health") {
@@ -17,6 +17,9 @@ for (const path of ["/", "/demo", "/demo/workouts", "/api/health"]) {
   console.log(`${path}: passed`);
 }
 const privateResponse = await fetch(base + "/api/records");
+const weekResponse = await fetch(base + "/api/fueling/week?monday=2026-12-14");
+if (weekResponse.status !== 401) throw new Error("Weekly plans must reject anonymous access");
+console.log("Anonymous weekly plan access rejected");
 if (privateResponse.status !== 401)
   throw new Error(`Private records must reject anonymous access with HTTP 401, got ${privateResponse.status}`);
 console.log(`Private records without session: HTTP ${privateResponse.status}`);

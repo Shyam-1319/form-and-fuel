@@ -8,6 +8,7 @@ export default tseslint.config(
       ".wrangler/**",
       "playwright-report/**",
       "test-results/**",
+      "artifacts/private/**",
     ],
   },
   js.configs.recommended,

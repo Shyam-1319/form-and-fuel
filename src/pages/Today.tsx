@@ -29,6 +29,8 @@ import {
   Modal,
 } from "../components/ui";
 import { BodyMap } from "../components/BodyMap";
+import { useFuelWeek } from "../lib/useFuelWeek";
+import { dayIndex, goal } from "../lib/fueling";
 import { MetricHistory, type HistoryMetric } from "../components/MetricHistory";
 export function Today() {
   const [historyMetric, setHistoryMetric] = useState<HistoryMetric | null>(
@@ -40,6 +42,8 @@ export function Today() {
     wellness = useEntries("wellness"),
     weights = useEntries("weight");
   const today = dayInZone(new Date(), settings.timezone);
+  const { week } = useFuelWeek(today);
+  const targets = goal(settings, week?.days[dayIndex(today)].type ?? "Rest");
   const todays = meals.filter((e) => e.date === today);
   const sum = totals(todays.flatMap((e) => e.data.foods));
   const consumed = water
@@ -90,9 +94,14 @@ export function Today() {
         title={`A little better, ${settings.displayName.split(" ")[0] || "every day"}.`}
         description="Small steps. A fuller picture of you."
         action={
-          <Link className="button" to={`${base}/add-meal`}>
-            <Plus size={18} /> Log a meal
-          </Link>
+          <div className="split">
+            <Link className="button secondary" to={base + "/fueling"}>
+              Fueling
+            </Link>
+            <Link className="button" to={`${base}/add-meal`}>
+              <Plus size={18} /> Log a meal
+            </Link>
+          </div>
         }
       />
       <div className="stats-grid">
@@ -104,7 +113,7 @@ export function Today() {
           unit="kcal"
           detail={
             todays.length
-              ? `${fmt(Math.abs(settings.targets.calories - sum.calories))} ${sum.calories > settings.targets.calories ? "above target" : "remaining"} · ${fmt(settings.targets.calories)} target`
+              ? `${fmt(Math.abs(targets.calories - sum.calories))} ${sum.calories > targets.calories ? "above target" : "remaining"} · ${fmt(targets.calories)} target`
               : "No meals logged today"
           }
         />
@@ -113,14 +122,14 @@ export function Today() {
           onClick={() => setHistoryMetric("protein")}
           value={todays.length ? fmt(sum.protein) : "—"}
           unit="g"
-          detail={`of ${settings.targets.protein} g daily target`}
+          detail={`of ${targets.protein} g daily target`}
         />
         <Stat
           label="Water"
           onClick={() => setHistoryMetric("water")}
           value={consumed ? fmt(consumed / 1000, 2) : "—"}
           unit="L"
-          detail={`of ${fmt(settings.targets.water / 1000, 1)} L daily target`}
+          detail={`of ${fmt(targets.water / 1000, 1)} L daily target`}
         />
         <Stat
           label="Sleep"
@@ -163,7 +172,7 @@ export function Today() {
               points={points}
               label="Daily consumed calories"
               unit=" kcal"
-              target={settings.targets.calories}
+              target={targets.calories}
             />
             <div className="macro-grid">
               {(["carbs", "fat", "fiber"] as const).map((n, i) => (
@@ -245,7 +254,7 @@ export function Today() {
             <div>
               <h3>A moment to hydrate.</h3>
               <p className="muted">
-                {fmt(consumed)} / {fmt(settings.targets.water)} ml logged today
+                {fmt(consumed)} / {fmt(targets.water)} ml logged today
               </p>
             </div>
             <Action

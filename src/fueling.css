@@ -1,0 +1,1213 @@
+@font-face {
+  font-family: Schibsted;
+  src: url("./assets/schibsted-grotesk-latin-wght-normal.woff2");
+  font-weight: 400 900;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url("./assets/newsreader-latin-wght-italic.woff2");
+  font-style: italic;
+  font-weight: 200 800;
+}
+.fuel * {
+  box-sizing: border-box;
+}
+.fuel {
+  margin: 0;
+  color: #261738;
+  font:
+    14px Schibsted,
+    system-ui,
+    sans-serif;
+  background:
+    radial-gradient(ellipse at 3% 4%, #ece6f7 0, transparent 54%),
+    radial-gradient(ellipse at 91% 92%, #e5efd9, transparent 49%),
+    radial-gradient(ellipse at 95% 12%, #f9eae0, transparent 58%),
+    linear-gradient(135deg, #eee7fb, #f9e4ec 48%, #f4f7ee);
+  background-attachment: fixed;
+  min-height: 100vh;
+  --ink: #19092b;
+  --plum: #392052;
+  --lime: #def79a;
+  --lav: #f4f0fa;
+  --mint: #e9f7f5;
+  --peach: #fdf3e7;
+  --blush: #fbe8e0;
+  --muted: #706680;
+}
+.fuel button,
+.fuel input,
+.fuel select,
+.fuel textarea {
+  font: inherit;
+  color: inherit;
+}
+.fuel button,
+.fuel select {
+  cursor: pointer;
+}
+.fuel button,
+.fuel a {
+  touch-action: manipulation;
+}
+.fuel button {
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  font-weight: 550;
+  padding: 9px 13px;
+  transition:
+    background 0.16s,
+    transform 0.16s;
+}
+.fuel button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(0.96);
+}
+.fuel button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.fuel button:focus-visible,
+.fuel a:focus-visible,
+.fuel input:focus-visible,
+.fuel textarea:focus-visible,
+.fuel select:focus-visible {
+  outline: 3px solid #a88bef;
+  outline-offset: 2px;
+}
+.fuel h1,
+.fuel h2,
+.fuel h3,
+.fuel p {
+  margin: 0;
+}
+.fuel h1 {
+  font-size: clamp(35px, 3.5vw, 53px);
+  font-weight: 600;
+  letter-spacing: -0.065em;
+}
+.fuel h2 {
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.045em;
+}
+.fuel h3 {
+  font-size: 16px;
+  font-weight: 570;
+  letter-spacing: -0.03em;
+}
+.fuel small,
+.fuel .small {
+  font-size: 12px;
+}
+.fuel small,
+.fuel .muted {
+  color: var(--muted);
+}
+.fuel svg {
+  display: block;
+  flex: none;
+}
+.fuel .icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.fuel .flex,
+.fuel .between,
+.fuel .switch,
+.fuel .fpill,
+.fuel .tabs,
+.fuel .metrics,
+.fuel .line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.fuel .between {
+  justify-content: space-between;
+}
+.fuel .wrap,
+.fuel .tabs {
+  flex-wrap: wrap;
+}
+.fuel .grow {
+  flex: 1;
+  min-width: 0;
+}
+.fuel .num,
+.fuel .metrics,
+.fuel .fpill,
+.fuel .dotnum {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.fuel .glass,
+.fuel .switch {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid white;
+  box-shadow:
+    0 9px 34px #5539660b,
+    inset 0 1px 0 #fff8;
+  backdrop-filter: blur(20px);
+}
+.fuel .round {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  flex: none;
+}
+.fuel .active,
+.fuel .primary {
+  background: var(--ink);
+  color: white;
+}
+.fuel .status {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cc8a33;
+  display: inline-block;
+}
+.fuel .live {
+  background: #51b68b;
+  box-shadow: 0 0 0 4px #51b68b18;
+}
+.fuel {
+  max-width: none;
+  margin: auto;
+  padding: 24px;
+}
+.fuel header {
+  margin: 0 0 22px;
+  gap: 16px !important;
+}
+.fuel .tagline {
+  font:
+    italic 380 21px Newsreader,
+    Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  margin-top: 6px;
+  color: #61486e;
+}
+.fuel .switch {
+  gap: 2px;
+  border-radius: 30px;
+  padding: 4px;
+  font-size: 12px;
+}
+.fuel .switch button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+.fuel .switch small {
+  font-size: 10px;
+  color: inherit;
+  opacity: 0.74;
+}
+.fuel .tools {
+  justify-content: flex-end;
+  gap: 10px;
+}
+.fuel .fsecondary,
+.fuel .tabs button {
+  background: var(--lav);
+  color: #533676;
+}
+.fuel .tabs .active {
+  background: var(--ink);
+  color: white;
+}
+.fuel .tabs button,
+.fuel .fpill,
+.fuel .tiny {
+  font-size: 12px;
+  padding: 7px 11px;
+}
+.fuel .fpill {
+  border-radius: 24px;
+  width: fit-content;
+  gap: 5px;
+  font-weight: 500;
+}
+.fuel .lime {
+  background: var(--lime);
+  color: #314115;
+}
+.fuel .moss {
+  background: linear-gradient(115deg, #566a25, #313f14);
+  color: white;
+}
+.fuel .frow {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+}
+.fuel .second {
+  grid-template-columns: minmax(0, 28fr) minmax(0, 72fr);
+}
+.fuel .fcard {
+  border-radius: 26px;
+  min-width: 0;
+  padding: clamp(17px, 1.65vw, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fuel .fhero {
+  font:
+    300 clamp(48px, 4.9vw, 74px)/1 "Helvetica Neue",
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.07em;
+}
+.fuel .goal {
+  font-size: 18px;
+  letter-spacing: -0.04em;
+  color: #887e93;
+  margin-left: 8px;
+}
+.fuel .balance {
+  background: #eef9d0;
+  color: #47591e;
+}
+.fuel .plateGrid {
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+  gap: 4%;
+  align-items: center;
+  flex: 1;
+}
+.fuel .plate {
+  width: 100%;
+  max-width: 264px;
+  margin: auto;
+  filter: drop-shadow(0 4px 5px #49341b10);
+}
+.fuel .macros {
+  display: grid;
+  gap: 10px;
+}
+.fuel .fmacro {
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: var(--tint);
+}
+.fuel .ftrack {
+  height: 6px;
+  background: color-mix(in srgb, var(--hue) 15%, transparent);
+  border-radius: 20px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+.fuel .ftrack div {
+  background: var(--hue);
+  height: 100%;
+  border-radius: 20px;
+}
+.fuel .fmacro strong {
+  font-weight: 580;
+}
+.fuel .fmacro .num {
+  font-size: 13px;
+}
+.fuel .plum,
+.fuel .ocean {
+  color: white;
+  box-shadow: 0 10px 28px #36214d12;
+}
+.fuel .plum {
+  background:
+    radial-gradient(ellipse at 10% 0%, #552e72, transparent 64%),
+    linear-gradient(135deg, #3d1d58, #19092b);
+}
+.fuel .ocean {
+  background: linear-gradient(140deg, #148e92, #0b5e68);
+  gap: 8px;
+}
+.fuel .plum small,
+.fuel .ocean small {
+  color: #ffffffc9;
+}
+.fuel .glow {
+  background: var(--lime);
+  box-shadow: 0 0 12px #def79ab0;
+}
+.fuel .ghost {
+  background: #ffffff1c;
+  color: white;
+  border: 1px solid #ffffff12;
+}
+.fuel .cue {
+  font-size: clamp(19px, 1.7vw, 26px);
+  font-weight: 440;
+  letter-spacing: -0.035em;
+  line-height: 1.33;
+}
+.fuel .dotnum {
+  display: inline-flex;
+  vertical-align: baseline;
+  color: var(--lime);
+}
+.fuel .composer {
+  margin-top: auto;
+  display: grid;
+  gap: 11px;
+}
+.fuel .fuel-entry {
+  display: flex;
+  background: white;
+  border-radius: 32px;
+  padding: 5px;
+  color: var(--ink);
+  gap: 4px;
+}
+.fuel .fuel-entry input {
+  color: var(--ink);
+  border: 0;
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  padding: 5px 9px;
+  background: none;
+}
+.fuel .fuel-entry .round {
+  width: 36px;
+  height: 36px;
+}
+.fuel .quick {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fuel .quick button {
+  font-size: 11px;
+  padding: 7px 10px;
+}
+.fuel .water {
+  position: relative;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  height: 122px;
+  width: 122px;
+}
+.fuel .water > svg {
+  position: absolute;
+  width: 100%;
+}
+.fuel .water .dotnum {
+  color: white;
+}
+.fuel .ocean .quick {
+  justify-content: center;
+  margin-top: auto;
+}
+.fuel .waterText {
+  text-align: center;
+}
+.fuel .mealScroll {
+  height: 129px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.fuel .fmeal {
+  padding: 8px 0;
+  border-bottom: 1px solid #ede8f3;
+  gap: 12px;
+}
+.fuel .fmeal .round {
+  border-radius: 50%;
+  background: var(--peach);
+  width: 33px;
+  height: 33px;
+}
+.fuel .fsummary {
+  margin-top: auto;
+  border-radius: 15px;
+  background: #f5f2fa;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+.fuel .ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fuel .fempty {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 22px 12px;
+  gap: 9px;
+  color: var(--muted);
+}
+.fuel .fempty h3 {
+  color: var(--ink);
+}
+.fuel .fempty p {
+  max-width: 470px;
+}
+.fuel .recipes,
+.fuel .aisles,
+.fuel .days,
+.fuel .week {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.fuel .days,
+.fuel .week {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+.fuel .day,
+.fuel .aisle,
+.fuel .recipe {
+  background: #faf8fc;
+  padding: 14px;
+  border-radius: 17px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fuel .day {
+  border-top: 3px solid var(--accent);
+  padding: 11px;
+  font-size: 12px;
+}
+.fuel .day select {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 2px;
+}
+.fuel .dish {
+  background: #f6f1eb;
+  position: relative;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+.fuel .dish .plate {
+  width: 80%;
+  max-width: 175px;
+}
+.fuel .badge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  color: white;
+  z-index: 1;
+  background: #ad3b6c;
+}
+.fuel .TikTok {
+  background: #21172d;
+}
+.fuel .YT {
+  background: #b55230;
+}
+.fuel .Manual {
+  background: #6d6982;
+}
+.fuel .recipe .fhero {
+  font-size: 35px;
+}
+.fuel .metrics {
+  font-size: 12px;
+  gap: 5px;
+}
+.fuel .aisle label {
+  display: flex;
+  align-items: start;
+  gap: 7px;
+}
+.fuel .aisle label:has(:checked) {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.fuel input[type="checkbox"] {
+  accent-color: #55702c;
+}
+.fuel .week button {
+  border-radius: 14px;
+  font-size: 12px;
+  padding: 11px 3px;
+  display: grid;
+  gap: 6px;
+}
+.fuel .dayTotal {
+  margin-top: auto;
+  border-top: 1px solid #e5deed;
+  padding-top: 8px;
+}
+.fuel footer {
+  padding: 18px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.fuel .box,
+.fuel dialog input:not([type="checkbox"]),
+.fuel textarea,
+.fuel select {
+  border: 1px solid #e5deee;
+  border-radius: 12px;
+  padding: 11px;
+  background: #fffd;
+  width: 100%;
+  min-width: 0;
+}
+.fuel textarea {
+  resize: vertical;
+}
+.fuel dialog {
+  color: var(--ink);
+  padding: 24px;
+  width: min(480px, 94vw);
+  border-radius: 25px;
+  background: #fff;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.fuel dialog::backdrop {
+  background: #21113355;
+  backdrop-filter: blur(4px);
+}
+.fuel .stack,
+.fuel form {
+  display: grid;
+  gap: 14px;
+}
+.fuel label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.fuel form .grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.fuel #toast {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #37204c;
+  color: white;
+  border-radius: 18px;
+  max-width: 90vw;
+  width: max-content;
+  padding: 12px 18px;
+  z-index: 6;
+}
+.fuel button:disabled {
+  transform: none;
+}
+.fuel p {
+  line-height: 1.5;
+}
+.fuel .asText {
+  padding: 3px 0;
+  text-align: left;
+  font-weight: 500;
+}
+.fuel .error {
+  color: #a03743;
+}
+.fuel a {
+  color: #693680;
+}
+.fuel .frow .fcard {
+  overflow-wrap: anywhere;
+}
+.fuel .switch button.active {
+  background: #291439;
+}
+@media (max-width: 1160px) {
+  .fuel .tools {
+    flex-wrap: wrap;
+  }
+  .fuel .frow {
+    grid-template-columns: minmax(0, 57fr) minmax(0, 43fr);
+  }
+  .fuel .second {
+    grid-template-columns: minmax(0, 32fr) minmax(0, 68fr);
+  }
+  .fuel .quick button {
+    font-size: 11px;
+    padding: 6px 8px;
+  }
+  .fuel .days {
+    gap: 4px;
+  }
+  .fuel .day {
+    padding: 8px;
+  }
+  .fuel .metrics {
+    font-size: 11px;
+  }
+  .fuel .goal {
+    font-size: 15px;
+  }
+  .fuel .fmacro {
+    padding: 12px;
+  }
+  .fuel .plateGrid {
+    grid-template-columns: 39% minmax(0, 1fr);
+  }
+  .fuel .tabs button {
+    font-size: 11px;
+  }
+  .fuel .mealScroll {
+    height: 123px;
+  }
+  .fuel .second .fcard {
+    gap: 9px;
+  }
+}
+@media (max-width: 980px) {
+  .fuel {
+    padding: 22px 16px 100px;
+  }
+  .fuel header {
+    flex-wrap: wrap;
+  }
+  .fuel .tools {
+    justify-content: start;
+  }
+  .fuel .recipes,
+  .fuel .aisles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fuel .days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .fuel #toast {
+    bottom: 82px;
+  }
+  .fuel .second {
+    grid-template-columns: minmax(0, 34fr) minmax(0, 66fr);
+  }
+}
+@media (max-width: 780px) {
+  .fuel .frow {
+    grid-template-columns: 1fr;
+  }
+  .fuel .fcard {
+    padding: 18px;
+    gap: 15px;
+  }
+  .fuel .plate {
+    max-width: 220px;
+  }
+  .fuel .mealScroll {
+    height: auto;
+    max-height: 260px;
+  }
+  .fuel .days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fuel .week {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fuel .plum {
+    gap: 18px;
+  }
+  .fuel .fmeal .metrics {
+    white-space: nowrap;
+  }
+  .fuel .switch button {
+    padding: 8px 11px;
+  }
+  .fuel .tagline {
+    font-size: 19px;
+  }
+  .fuel .fhero {
+    font-size: 48px;
+  }
+  .fuel .fuel-entry input {
+    font-size: 16px;
+  }
+  .fuel .quick {
+    gap: 6px;
+  }
+  .fuel .quick button {
+    min-height: 34px;
+  }
+  .fuel .fmeal {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fuel .fmeal .grow {
+    min-width: 105px;
+  }
+  .fuel .fmeal .num {
+    font-size: 12px;
+  }
+  .fuel .fsummary {
+    flex-wrap: wrap;
+  }
+  .fuel .tools {
+    gap: 8px;
+  }
+  .fuel .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    gap: 6px;
+  }
+  .fuel .tabs button {
+    padding: 10px 6px;
+  }
+  .fuel .macros {
+    gap: 7px;
+  }
+  .fuel .fmacro .between {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .fuel .plateGrid {
+    gap: 3%;
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  .fuel .fmacro .num {
+    font-size: 12px;
+  }
+  .fuel .fmacro {
+    font-size: 13px;
+    padding: 10px 11px;
+  }
+  .fuel {
+    padding: 18px 12px 100px;
+  }
+  .fuel .fcard {
+    border-radius: 22px;
+  }
+  .fuel .ocean .quick button {
+    padding: 9px 12px;
+  }
+}
+@media (max-width: 525px) {
+  .fuel .recipes,
+  .fuel .aisles {
+    grid-template-columns: 1fr;
+  }
+  .fuel .goal {
+    font-size: 15px;
+  }
+  .fuel .tabs {
+    margin-top: 5px;
+  }
+  .fuel .fhero {
+    font-size: 43px;
+  }
+  .fuel .plateGrid {
+    grid-template-columns: 37% minmax(0, 1fr);
+  }
+  .fuel .plateGrid .plate {
+    width: 110%;
+    margin-left: -7%;
+  }
+  .fuel .fsummary .num {
+    white-space: normal;
+  }
+  .fuel .fmeal .metrics {
+    font-size: 11px;
+  }
+  .fuel .fmeal .round {
+    display: none;
+  }
+  .fuel .quick button {
+    padding: 7px;
+  }
+  .fuel .fcard {
+    padding: 16px;
+  }
+  .fuel .plum .between {
+    gap: 4px;
+  }
+  .fuel .days {
+    gap: 8px;
+  }
+  .fuel .day {
+    padding: 12px;
+  }
+  .fuel .num {
+    letter-spacing: -0.025em;
+  }
+}
+
+.fuel-shell .main-content {
+  padding: 0;
+  max-width: none;
+}
+.fuel-shell .footer {
+  display: none;
+}
+.fuel-shell .sidebar {
+  overflow-y: auto;
+}
+.fuel-shell .topbar {
+  position: relative;
+  z-index: 10;
+}
+@media (min-width: 901px) {
+  .fuel-shell .main-shell {
+    margin-left: 0;
+    width: 100%;
+  }
+  .fuel-shell .topbar {
+    padding-left: 90px;
+  }
+  .fuel-shell .fuel {
+    padding-left: 92px;
+  }
+  .fuel-shell .sidebar {
+    left: 16px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    background: #ffffffdc;
+    backdrop-filter: blur(20px);
+    border: 1px solid white;
+    border-radius: 28px;
+    width: 52px;
+    align-items: center;
+    padding: 5px;
+    max-height: 90vh;
+    box-shadow: 0 8px 24px #39205212;
+  }
+  .fuel-shell .sidebar :is(.brand, .sidebar-label, .sidebar-bottom, .nav-plus),
+  .fuel-shell .nav-item.active:before {
+    display: none;
+  }
+  .fuel-shell .nav-item {
+    width: 40px;
+    height: 40px;
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+    color: #5d4f70;
+    border-radius: 50%;
+  }
+  .fuel-shell .nav-item.active {
+    background: #19092b;
+    color: white;
+  }
+}
+.fuel .plate {
+  position: relative;
+  aspect-ratio: 1;
+}
+.fuel .plate img,
+.fuel .plate svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.fuel .plate img {
+  display: block;
+}
+.fuel a {
+  text-decoration: none;
+}
+.fuel .fcard {
+  margin: 0;
+}
+.fuel .frow.second .fcard {
+  padding-block: 16px;
+  gap: 9px;
+}
+.fuel .water {
+  height: 112px;
+  width: 112px;
+}
+.fuel .fuel-entry input {
+  box-shadow: none;
+  min-height: auto;
+}
+.fuel input[type="checkbox"] {
+  width: 17px;
+  min-height: 17px;
+  height: 17px;
+  flex: none;
+  margin: 0;
+}
+.fuel .day select {
+  color: #261738;
+}
+.fuel .fmeal a {
+  display: block;
+}
+.fuel .fsummary {
+  flex-wrap: wrap;
+}
+.fuel :is(.pill-link, .fsecondary) {
+  padding: 8px 12px;
+  border-radius: 22px;
+  font-size: 12px;
+  font-weight: 520;
+}
+.fuel .day .tiny {
+  padding: 5px 7px;
+}
+.fuel .dish {
+  aspect-ratio: 1;
+}
+.fuel .dish .plate {
+  max-width: 95%;
+}
+.fuel .switch .active {
+  color: #fff;
+}
+.fuel .day .num {
+  font-size: 11px;
+}
+.fuel .fcard p {
+  margin: 0;
+}
+.fuel .plum button,
+.fuel .ocean button {
+  color: white;
+}
+.fuel .fuel-entry button {
+  color: var(--ink);
+}
+.fuel .fuel-entry {
+  align-items: center;
+}
+.fuel .date-field {
+  width: auto;
+  background: #ffffffde;
+  color: #251938;
+  font-size: 12px;
+  min-height: 36px;
+  border-radius: 24px;
+  padding: 6px 10px;
+  border: 0;
+}
+.fuel .tabs .active {
+  color: white;
+}
+.fuel .recipe,
+.fuel .day,
+.fuel .aisle {
+  margin: 0;
+}
+.fuel .mealScroll {
+  height: 132px;
+}
+.fuel .receipt {
+  margin-bottom: 14px;
+}
+.fuel .fempty {
+  padding: 14px;
+}
+.fuel .mealScroll .fempty {
+  padding-top: 22px;
+}
+.fuel .fmeal .grow {
+  min-width: 0;
+}
+.fuel .plum .ghost {
+  background: #ffffff1f;
+}
+.fuel .plum .quick button.fsecondary {
+  background: #ffffff1c;
+  color: #fff;
+  border: 1px solid #ffffff22;
+}
+.fuel-mobile-nav {
+  display: none;
+}
+.fuel .recipe h3 {
+  line-height: 1.3;
+}
+.fuel .fcard .box {
+  color: var(--ink);
+}
+.fuel .waterText {
+  z-index: 1;
+}
+.fuel .fuel-entry .round {
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.fuel .tools a {
+  color: var(--ink);
+}
+.fuel .fuel-entry .round:disabled {
+  opacity: 0.55;
+}
+.fuel .glow {
+  background: var(--lime);
+}
+.fuel .actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.fuel .tiny {
+  white-space: normal;
+}
+.fuel .quick button {
+  white-space: normal;
+  max-width: 150px;
+  overflow-wrap: anywhere;
+}
+.fuel .fcard .quick {
+  gap: 5px;
+}
+.fuel .fcard .quick button {
+  padding: 7px 9px;
+}
+.fuel .recipe .metrics {
+  white-space: normal;
+  flex-wrap: wrap;
+}
+.fuel .metric-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.fuel :is(.recipe, .aisle, .day, .week button) {
+  min-width: 0;
+}
+.fuel-shell .sidebar:after {
+  content: "";
+  background: #57b68c;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 10px auto;
+}
+@media (max-width: 1050px) {
+  .fuel .days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .fuel .frow {
+    grid-template-columns: 1fr;
+  }
+  .fuel .mealScroll {
+    height: auto;
+    max-height: 250px;
+  }
+  .fuel header {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 900px) {
+  .fuel-shell .main-content {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .fuel-mobile-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    z-index: 12;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    width: min(440px, 96vw);
+    background: #ffffffed;
+    backdrop-filter: blur(20px);
+    border: 1px solid white;
+    box-shadow: 0 4px 18px #39205220;
+    border-radius: 26px;
+    padding: 5px;
+  }
+  .fuel .fuel-mobile-nav a {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    min-height: 49px;
+    border-radius: 21px;
+    font-size: 11px;
+    color: var(--ink);
+  }
+  .fuel-mobile-nav svg {
+    width: 19px;
+    height: 19px;
+  }
+  .fuel .fuel-mobile-nav [aria-current] {
+    background: var(--ink);
+    color: white;
+  }
+  .fuel-shell .sidebar:not(.open) {
+    display: none;
+  }
+  .fuel-shell .main-shell {
+    width: 100%;
+    margin: 0;
+  }
+  .fuel-shell .mobile-menu {
+    display: flex;
+  }
+  .fuel .tools {
+    justify-content: start;
+  }
+  .fuel-shell .sidebar.open {
+    position: fixed;
+    top: 70px;
+    display: flex;
+  }
+  .fuel .frow {
+    gap: 12px;
+  }
+  .fuel .days {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .fuel .fcard .quick button {
+    min-height: 36px;
+  }
+  .fuel .fuel-entry input {
+    font-size: 16px;
+  }
+  .fuel .fmeal .metrics {
+    font-size: 10px;
+  }
+  .fuel .fmeal .grow {
+    min-width: 90px;
+  }
+  .fuel .fcard .quick button {
+    padding: 6px 8px;
+  }
+  .fuel .water {
+    width: 122px;
+    height: 122px;
+  }
+  .fuel .tools .switch button {
+    padding: 9px 10px;
+  }
+  .fuel .recipe .dish {
+    aspect-ratio: 1.65;
+  }
+  .fuel .dish .plate {
+    max-width: 175px;
+  }
+  .fuel .days {
+    gap: 8px;
+  }
+  .fuel header {
+    margin-bottom: 14px;
+  }
+}
