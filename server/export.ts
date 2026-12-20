@@ -16,6 +16,7 @@ export async function exportData(env: Env, userId: string) {
         .all<{ date: string; data: string }>()
     ).results.map((r) => ({ date: r.date, ...JSON.parse(r.data) })),
     overviewUnits: {
+      load: "Intervals.icu training load points",
       sleep: "minutes",
       hrv: "rMSSD ms",
       rhr: "bpm",

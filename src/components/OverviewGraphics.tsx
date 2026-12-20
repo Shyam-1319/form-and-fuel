@@ -228,15 +228,19 @@ export function Ring({
 }
 export function LoadChart({
   readings,
+  metric,
   values,
   unit,
 }: {
   readings: Reading[];
+  metric: "readiness" | "recovery";
   values: (number | undefined)[];
   unit: string;
 }) {
   const max = Math.max(...values.map((v) => v ?? 0), 1);
-  const today = readings.at(-1)!.readiness;
+  const today = readings.at(-1)![metric];
+  const label = metric === "recovery" ? "Recovery est." : "Readiness";
+  const suffix = metric === "recovery" ? "/100" : "%";
   const x = (i: number) => 20 + (340 * i) / (values.length - 1);
   const y = (n: number) => 155 - n * 1.18;
   const width = values.length > 7 ? 7 : 28;
@@ -245,7 +249,7 @@ export function LoadChart({
       <svg
         viewBox="0 0 380 185"
         preserveAspectRatio="none"
-        aria-label={"Daily " + unit + " bars and readiness in percent"}
+        aria-label={"Daily " + unit + " bars and " + label + " out of 100"}
         role="img"
       >
         {[38, 77, 116, 155].map((h) => (
@@ -273,9 +277,11 @@ export function LoadChart({
             </rect>
           ),
         )}
-        {readings.map(({ date, readiness: r }, i) => {
+        {readings.map((day, i) => {
+          const date = day.date,
+            r = day[metric];
           if (r == null) return null;
-          const prev = readings[i - 1]?.readiness,
+          const prev = readings[i - 1]?.[metric],
             m = (x(i - 1) + x(i)) / 2;
           return (
             <g key={date}>
@@ -304,7 +310,17 @@ export function LoadChart({
                 r={i === values.length - 1 ? 5 : 2.6}
                 fill="white"
               >
-                <title>{date + " · " + r + "%"}</title>
+                <title>
+                  {date +
+                    " · " +
+                    label +
+                    " " +
+                    r +
+                    suffix +
+                    (metric === "recovery" && day.recoveryInputs === 3
+                      ? " · Partial"
+                      : "")}
+                </title>
               </circle>
             </g>
           );
@@ -334,10 +350,11 @@ export function LoadChart({
           className="ov-tip"
           style={{ bottom: ((185 - y(today)) / 185) * 100 + "%" }}
         >
-          Readiness today {today}%
+          {label} today {today}
+          {suffix}
         </span>
       ) : (
-        <span className="ov-missing">No readiness today</span>
+        <span className="ov-missing">{label} pending</span>
       )}
     </div>
   );

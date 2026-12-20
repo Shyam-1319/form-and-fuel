@@ -1,7 +1,12 @@
 import { useEffect, useState, useRef } from "react";
 import { api, useData } from "./store";
 import { addDays } from "./domain";
-import { checkSchema, type Check, type CheckDays } from "./overview";
+import {
+  checkSchema,
+  recoveryLookback,
+  type Check,
+  type CheckDays,
+} from "./overview";
 export function useOverview(today: string) {
   const { demo, demoChecks, refreshWearable, hasMore, loadMore, entries } =
     useData();
@@ -51,7 +56,9 @@ export function useOverview(today: string) {
           (e) =>
             e.kind === k &&
             e.date <
-              (k === "meal" || k === "water" ? today : addDays(today, -30)),
+              (k === "meal" || k === "water"
+                ? today
+                : addDays(today, -recoveryLookback)),
         ),
     );
     if (more) {

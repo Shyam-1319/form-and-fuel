@@ -1,12 +1,21 @@
 import { test, expect } from "@playwright/test";
 import { addDays } from "../../src/lib/domain";
-test("Overview fits the desktop and shares Fueling without simulating missing recovery", async ({
+test("Overview fits the desktop and keeps recovery estimates separate from reported readiness", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/demo/fueling");
   await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page.getByText("Readiness pending.")).toBeVisible();
+  await expect(page.getByText(/Recovery est\. \d+\/100\./)).toBeVisible();
+  await page
+    .getByRole("button", { name: "How is recovery calculated?" })
+    .click();
+  await expect(
+    page.getByRole("dialog").getByText(/3 of 4 inputs/),
+  ).toBeVisible();
+  await page.getByText("How the score works").click();
+  await expect(page.getByText(/Each input starts at 70/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
     path: "artifacts/private/overview.png",
@@ -40,6 +49,11 @@ test("Overview fits the desktop and shares Fueling without simulating missing re
     if (offset) await quick.click();
   }
   await expect(page.getByText("Readiness is 54%.")).toBeVisible();
+  await page
+    .getByRole("button", { name: "How is recovery calculated?" })
+    .click();
+  await expect(page.getByText(/reported readiness of 54%/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.screenshot({
     path: "artifacts/private/overview-full.png",
     fullPage: true,
@@ -74,10 +88,20 @@ test("mobile dashboard and drawer fit", async ({ page }) => {
     ).toBeLessThanOrEqual(width);
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  await page
+    .getByRole("button", { name: "How is recovery calculated?" })
+    .click();
+  await expect(page.getByRole("dialog").getByText(/Prior load/)).toBeVisible();
+  await page.screenshot({ path: "artifacts/private/recovery-drawer.png" });
+  await page.keyboard.press("Escape");
   await page.getByText("Quick check-in").click();
   await expect(page.getByText("Save check-in")).toBeVisible();
   await page.screenshot({ path: "artifacts/private/overview-drawer.png" });
-  await page.keyboard.press("Escape");
+  const date = page.locator("input[type=date]").first();
+  await date.fill(addDays(await date.inputValue(), -1));
+  await page.locator("input[name=load]").fill("0");
+  await page.getByText("Save check-in").click();
+  await expect(page.getByText(/4 of 4 inputs/)).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
   await page.getByRole("link", { name: "Fueling", exact: true }).click();
   await expect(page).toHaveURL(/demo\/fueling/);

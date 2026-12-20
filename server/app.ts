@@ -13,7 +13,7 @@ import {
 } from "../src/lib/domain";
 import { owned, decode, quota, type Row } from "./db";
 import { connect, status, sync, activityRoute } from "./intervals";
-import { checkSchema } from "../src/lib/overview";
+import { checkSchema, recoveryLookback } from "../src/lib/overview";
 import { addDays } from "../src/lib/domain";
 import { analyze, isAiConfigured } from "./ai";
 import { weekSchema, blankWeek, startOfWeek } from "../src/lib/fueling";
@@ -76,7 +76,7 @@ export async function handlePrivate(
     const rows = await env.DB.prepare(
       "SELECT date,revision,data FROM overview_days WHERE user_id=? AND date<=? AND (date>=? OR date=(SELECT MAX(date) FROM overview_days WHERE user_id=? AND date<=? AND json_type(data,'$.target') IS NOT NULL))",
     )
-      .bind(user.id, today, addDays(today, -30), user.id, today)
+      .bind(user.id, today, addDays(today, -recoveryLookback), user.id, today)
       .all<{ date: string; revision: number; data: string }>();
     return json(
       Object.fromEntries(

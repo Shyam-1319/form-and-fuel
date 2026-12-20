@@ -7,6 +7,7 @@ export const checkSchema = z.object({
   hrv: z.number().positive().max(2000).optional(),
   rhr: z.number().positive().max(300).optional(),
   readiness: score.optional(),
+  load: z.number().min(0).max(10000).optional(),
   battery: score.optional(),
   km: z.number().min(0).max(5000).optional(),
   session: z.string().trim().max(70).optional(),
@@ -28,11 +29,21 @@ export type Reading = {
   hrv?: number;
   rhr?: number;
   readiness?: number;
+  load?: number;
+  recovery?: number;
+  recoveryInputs?: number;
   battery?: number;
   km?: number;
   minutes?: number;
 };
-export const metrics = ["sleep", "hrv", "rhr", "readiness", "battery"] as const;
+export const metrics = [
+  "sleep",
+  "hrv",
+  "rhr",
+  "readiness",
+  "recovery",
+  "battery",
+] as const;
 export type Metric = (typeof metrics)[number];
 export function normal(values: (number | undefined)[]) {
   const v = values.filter((x): x is number => x != null && Number.isFinite(x));
@@ -43,38 +54,97 @@ export function normal(values: (number | undefined)[]) {
   );
   return { avg, lo: Math.max(0, avg - sd), hi: avg + sd, count: v.length };
 }
+// A morning estimate uses only data available through that morning. Keep
+// provider/manual readiness independent, including in historical comparisons.
+export const factors = [
+  { key: "hrv", weight: 30, direction: 1 },
+  { key: "sleep", weight: 30, direction: 1 },
+  { key: "rhr", weight: 25, direction: -1 },
+  { key: "load", weight: 15, direction: -1 },
+] as const;
+export const recoveryLookback = 30 + 14 + 1;
+export function estimateRecovery(history: Reading[], index: number) {
+  const parts = factors.map(({ key, weight, direction }) => {
+    const at = index - (key === "load" ? 1 : 0);
+    const value = history[at]?.[key];
+    const reference = normal(
+      history.slice(Math.max(0, at - 14), at).map((r) => r[key]),
+    );
+    let points: number | undefined;
+    if (
+      value != null &&
+      Number.isFinite(value) &&
+      reference &&
+      reference.count >= 3
+    ) {
+      // Bound sensitivity to very small variation and individual outliers.
+      const spread = Math.max(
+        reference.hi - reference.avg,
+        reference.avg * 0.1,
+        1,
+      );
+      const change = (direction * (value - reference.avg)) / spread;
+      points = Math.min(100, Math.max(0, 70 + 20 * change));
+    }
+    return { key, weight, value, reference, points };
+  });
+  const used = parts.filter((p) => p.points != null);
+  const total = used.reduce((s, p) => s + p.weight, 0);
+  const score =
+    used.length < 3
+      ? undefined
+      : Math.round(used.reduce((s, p) => s + p.weight * p.points!, 0) / total);
+  return { parts, score, count: used.length };
+}
 export function overviewData(
   today: string,
   days: CheckDays,
   wellness: Entry<"wellness">[],
   activities: Entry<"activity">[],
 ) {
-  const series: Reading[] = Array.from({ length: 31 }, (_, i) => {
-    const date = addDays(today, i - 30);
-    const w = wellness.find((e) => e.date === date)?.data;
-    const records = activities.filter((e) => e.date === date);
-    const a = records.filter((e) => e.data.metres != null);
-    const timed = records.filter((e) => e.data.seconds != null);
-    const manual = days[date]?.data;
-    return {
-      date,
-      minutes: timed.length
-        ? timed.reduce((s, e) => s + e.data.seconds!, 0) / 60
-        : undefined,
-      sleep:
-        manual?.sleep ?? (w?.sleepSeconds ? w.sleepSeconds / 60 : undefined),
-      hrv:
-        manual?.hrv ??
-        w?.hrv.find((h) => h.type === "rMSSD" && h.value > 0)?.value,
-      rhr: manual?.rhr ?? (w?.restingHR || undefined),
-      readiness: manual?.readiness ?? w?.readiness ?? undefined,
-      battery: manual?.battery,
-      km:
-        manual?.km ??
-        (a.length
-          ? a.reduce((s, e) => s + e.data.metres!, 0) / 1000
-          : undefined),
-    };
+  // Include the earlier input windows for all 31 days of the chart.
+  const history: Reading[] = Array.from(
+    { length: recoveryLookback + 1 },
+    (_, i) => {
+      const date = addDays(today, i - recoveryLookback);
+      const w = wellness.find((e) => e.date === date)?.data;
+      const records = activities.filter((e) => e.date === date);
+      const a = records.filter((e) => e.data.metres != null);
+      const timed = records.filter((e) => e.data.seconds != null);
+      const manual = days[date]?.data;
+      return {
+        date,
+        load:
+          manual?.load ??
+          (records.length && records.every((e) => e.data.trainingLoad != null)
+            ? records.reduce((sum, e) => sum + e.data.trainingLoad!, 0)
+            : undefined),
+        minutes: timed.length
+          ? timed.reduce((s, e) => s + e.data.seconds!, 0) / 60
+          : undefined,
+        sleep:
+          manual?.sleep ?? (w?.sleepSeconds ? w.sleepSeconds / 60 : undefined),
+        hrv:
+          manual?.hrv ??
+          w?.hrv.find((h) => h.type === "rMSSD" && h.value > 0)?.value,
+        rhr: manual?.rhr ?? (w?.restingHR || undefined),
+        readiness: manual?.readiness ?? w?.readiness ?? undefined,
+        battery: manual?.battery,
+        km:
+          manual?.km ??
+          (a.length
+            ? a.reduce((s, e) => s + e.data.metres!, 0) / 1000
+            : undefined),
+      };
+    },
+  );
+  const recovery = estimateRecovery(history, recoveryLookback);
+  const series = history.slice(-31).map((day, i) => {
+    const result =
+      i === 30
+        ? recovery
+        : estimateRecovery(history, i + recoveryLookback - 30);
+    return { ...day, recovery: result.score, recoveryInputs: result.count };
   });
   const prior = series.slice(-15, -1),
     now = series.at(-1)!;
@@ -115,6 +185,7 @@ export function overviewData(
     ),
   );
   return {
+    recovery,
     series,
     now,
     base,

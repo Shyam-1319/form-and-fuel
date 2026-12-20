@@ -26,6 +26,7 @@ import {
   Decode,
   display,
   Hub,
+  RecoveryDetails,
   names,
 } from "../components/OverviewDialogs";
 import { dayInZone, totals } from "../lib/domain";
@@ -35,7 +36,8 @@ import { useData, useEntries } from "../lib/store";
 import { useOverview } from "../lib/useOverview";
 import { delta, overviewData, type Check as DayCheck } from "../lib/overview";
 import "../overview.css";
-type Panel = "check" | "goals" | "hrv" | "sleep" | "battery" | "hub";
+type Panel =
+  "check" | "goals" | "hrv" | "sleep" | "battery" | "hub" | "recovery";
 const fmt = (n: number) => Number(n.toFixed(1));
 const roles = ["Coach", "Nutrition", "Recovery"];
 const macro = ["carbs", "protein", "fat"] as const;
@@ -91,11 +93,13 @@ export function Overview() {
     current != null && prefs.target
       ? Math.round((current / prefs.target) * 100)
       : undefined;
+  const metric = now.readiness == null ? "recovery" : "readiness";
+  const estimated = metric === "recovery";
+  const value = now[metric];
+  const reference = normal[metric];
+  const label = estimated ? "Recovery" : "Readiness";
   const low =
-    now.readiness != null &&
-    normal.readiness &&
-    normal.readiness.count > 1 &&
-    now.readiness < normal.readiness.lo;
+    value != null && reference && reference.count > 1 && value < reference.lo;
   const short =
     now.sleep != null &&
     normal.sleep &&
@@ -103,16 +107,14 @@ export function Overview() {
     now.sleep < normal.sleep.lo;
   const cautious = !!(low || short);
   const diff =
-    now.readiness != null && normal.readiness
-      ? fmt(now.readiness - normal.readiness.avg)
-      : undefined;
+    value != null && reference ? fmt(value - reference.avg) : undefined;
   const relative =
-    diff != null && normal.readiness?.avg
-      ? fmt((diff / normal.readiness.avg) * 100)
+    diff != null && reference?.avg
+      ? fmt((diff / reference.avg) * 100)
       : undefined;
   const comparison =
     diff != null && !(short && !low)
-      ? "Readiness is " +
+      ? (estimated ? "Estimated recovery is " : "Readiness is ") +
         (diff === 0
           ? "at your 14-day average"
           : Math.abs(diff) +
@@ -133,8 +135,12 @@ export function Overview() {
               " and today’s comparison is pending"
             : "Your 14-day comparison needs more readings";
   const readings = series.slice(month ? -31 : -7);
-  const field = readings.some((d) => d.km != null) ? "km" : "minutes";
-  const unit = field === "km" ? "km" : "min";
+  const field = readings.some((d) => d.load != null)
+    ? "load"
+    : readings.some((d) => d.km != null)
+      ? "km"
+      : "minutes";
+  const unit = field === "load" ? "pts" : field === "km" ? "km" : "min";
   const bars = stats.week.map((d) => (current == null ? d.minutes : d.km));
   const highest = Math.max(...bars.map((n) => n ?? 0), 1);
   const plan =
@@ -181,10 +187,12 @@ export function Overview() {
         : display("km", current) + " this week"
       : Math.round(now.minutes) + " min today",
     Math.round(food.protein) + " g protein",
-    now.readiness == null
+    value == null
       ? display("sleep", now.sleep ?? normal.sleep?.avg) +
         (now.sleep == null && normal.sleep ? " avg" : "")
-      : fmt(now.readiness) + "% ready",
+      : estimated
+        ? value + "/100 est."
+        : fmt(value) + "% ready",
   ];
   function hub(r: string) {
     select(r);
@@ -241,9 +249,11 @@ export function Overview() {
                       ? "Check your rhythm."
                       : "Stay with your plan."}
                   <em>
-                    {now.readiness == null
-                      ? "Readiness pending."
-                      : "Readiness is " + fmt(now.readiness) + "%."}
+                    {value == null
+                      ? label + " pending."
+                      : estimated
+                        ? "Recovery est. " + value + "/100."
+                        : "Readiness is " + fmt(value) + "%."}
                   </em>
                 </h1>
                 <p>
@@ -405,7 +415,8 @@ export function Overview() {
           <section className="ov-card ov-ready">
             <header>
               <h2>
-                <HeartPulse size={20} /> Readiness
+                <HeartPulse size={20} />{" "}
+                {estimated ? "Recovery score" : "Readiness"}
               </h2>
               <button onClick={() => open("check")} className="ov-chip">
                 {relative != null
@@ -415,25 +426,36 @@ export function Overview() {
                   : "Check in"}
               </button>
             </header>
+            <button
+              className="ov-source"
+              aria-label="How is recovery calculated?"
+              onClick={() => open("recovery")}
+            >
+              {estimated
+                ? "Form & Fuel estimate · " +
+                  (value == null
+                    ? "See missing inputs"
+                    : stats.recovery.count === 3
+                      ? "Partial · 3 of 4 inputs"
+                      : "4 of 4 inputs")
+                : (check.readiness != null ? "Manual" : "Synced") +
+                  " · View recovery estimate"}{" "}
+              <ChevronRight size={14} />
+            </button>
             <div className="ov-score">
               <div>
                 <Led
-                  value={
-                    now.readiness == null
-                      ? undefined
-                      : Math.round(now.readiness)
-                  }
-                  unit="%"
+                  value={value == null ? undefined : Math.round(value)}
+                  unit={estimated ? "" : "%"}
                 />
                 <b>OF 100</b>
                 <span>
                   {diff != null
-                    ? delta(now.readiness, normal.readiness, " pts") +
-                      " vs 14-day normal"
+                    ? delta(value, reference, " pts") + " vs 14-day normal"
                     : "No comparison yet"}
                 </span>
               </div>
-              <Gauge value={now.readiness} avg={normal.readiness?.avg} />
+              <Gauge value={value} avg={reference?.avg} />
             </div>
             <div className="ov-pills">
               {(["hrv", "sleep", "battery"] as const).map((k) => (
@@ -522,10 +544,13 @@ export function Overview() {
               </div>
             </header>
             <div className="ov-key">
-              <span>▥ Volume · {unit}</span>
-              <span>⌁ Readiness · %</span>
+              <span>
+                ▥ {field === "load" ? "Training load" : "Volume"} · {unit}
+              </span>
+              <span>⌁ {estimated ? "Recovery est." : "Readiness · %"}</span>
             </div>
             <LoadChart
+              metric={metric}
               readings={readings}
               values={readings.map((d) => d[field])}
               unit={unit}
@@ -536,10 +561,10 @@ export function Overview() {
                 : "No " + unit + " recorded today"}{" "}
               ·{" "}
               {diff != null
-                ? delta(now.readiness, normal.readiness, " pts") + " vs normal"
+                ? delta(value, reference, " pts") + " vs normal"
                 : now.rhr != null
                   ? "RHR " + display("rhr", now.rhr)
-                  : "Readiness pending"}
+                  : label + " pending"}
             </p>
           </section>
           <section className="ov-card ov-rhythm">
@@ -635,6 +660,9 @@ export function Overview() {
           question={q}
           context={{
             today: now,
+            recoveryMethod:
+              "Form & Fuel estimate out of 100, separate from reported readiness. Load is Intervals.icu points.",
+            yesterdayLoad: series.at(-2)?.load,
             previous14Days: normal,
             logged: food,
             waterMl: water,
@@ -646,9 +674,20 @@ export function Overview() {
           close={close}
         />
       )}
-      {panel && panel !== "check" && panel !== "goals" && panel !== "hub" && (
-        <Decode metric={panel} stats={stats} close={close} />
+      {panel === "recovery" && (
+        <RecoveryDetails
+          stats={stats}
+          close={close}
+          checkIn={() => open("check")}
+        />
       )}
+      {panel &&
+        panel !== "check" &&
+        panel !== "goals" &&
+        panel !== "hub" &&
+        panel !== "recovery" && (
+          <Decode metric={panel} stats={stats} close={close} />
+        )}
     </div>
   );
 }

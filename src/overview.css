@@ -377,6 +377,33 @@
   color: #253412;
   font-size: 14px;
 }
+.ov-ready .ov-source {
+  font-size: 12px;
+  font-weight: 500;
+  color: #eee6ff;
+  align-self: flex-start;
+  padding: 4px 0;
+}
+.ov-source svg {
+  color: var(--lime);
+}
+.ov-recovery-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px;
+  background: linear-gradient(115deg, #240e39, #543264);
+  color: white;
+  border-radius: 20px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.ov-recovery-summary strong {
+  font-size: clamp(20px, 6vw, 30px);
+  letter-spacing: -0.04em;
+  color: var(--lime);
+}
 .ov-score {
   display: grid;
   grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr);

@@ -268,8 +268,8 @@ export function Health() {
           fetch cannot force Zepp to upload.
         </p>
         <p className="small muted">
-          No BioCharge, readiness, or stress score is inferred. Observations are
-          for personal tracking, not medical diagnosis.
+          Overview calculates a separate Form &amp; Fuel recovery estimate for
+          personal tracking. Your original wearable readings stay unchanged.
         </p>
         {hasMore("wellness") && (
           <Action onClick={() => loadMore("wellness")}>
