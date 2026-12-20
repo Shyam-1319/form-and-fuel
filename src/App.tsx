@@ -10,6 +10,7 @@ import {
 import {
   Leaf,
   LayoutDashboard,
+  PanelsTopLeft,
   Salad,
   Dumbbell,
   Heart,
@@ -25,6 +26,7 @@ import { DataProvider, useData, api } from "./lib/store";
 import { Auth } from "./pages/Auth";
 import { Today } from "./pages/Today";
 import { Fueling } from "./pages/Fueling";
+import { Overview } from "./pages/Overview";
 import { Workouts } from "./pages/Workouts";
 import { Health } from "./pages/Health";
 import { Progress } from "./pages/Progress";
@@ -33,6 +35,7 @@ import { Privacy } from "./pages/Privacy";
 const navigation = [
   ["", "Home", LayoutDashboard],
   ["fueling", "Fueling", Salad],
+  ["overview", "Overview", PanelsTopLeft],
   ["workouts", "Workouts", Dumbbell],
   ["health", "Health & recovery", Heart],
   ["progress", "Progress", ChartNoAxesCombined],
@@ -122,9 +125,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   return (
     <div
       className={
-        location.pathname === base + "/fueling" && settings.onboarded
-          ? "app-shell fuel-shell"
-          : "app-shell"
+        location.pathname === base + "/overview" && settings.onboarded
+          ? "app-shell fuel-shell overview-shell"
+          : location.pathname === base + "/fueling" && settings.onboarded
+            ? "app-shell fuel-shell"
+            : "app-shell"
       }
     >
       <a className="skip-link" href="#main">
@@ -296,6 +301,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             <Routes>
               <Route path={demo ? "/demo" : "/"} element={<Today />} />
               <Route path={base + "/fueling"} element={<Fueling />} />
+              <Route path={base + "/overview"} element={<Overview />} />
               <Route
                 path={`${base}/add-meal`}
                 element={

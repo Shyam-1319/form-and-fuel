@@ -12,7 +12,9 @@ import {
   type EditableKind,
 } from "../src/lib/domain";
 import { owned, decode, quota, type Row } from "./db";
-import { connect, status, sync } from "./intervals";
+import { connect, status, sync, activityRoute } from "./intervals";
+import { checkSchema } from "../src/lib/overview";
+import { addDays } from "../src/lib/domain";
 import { analyze, isAiConfigured } from "./ai";
 import { weekSchema, blankWeek, startOfWeek } from "../src/lib/fueling";
 const writeSchema = z.object({
@@ -60,6 +62,58 @@ export async function handlePrivate(
       ai: isAiConfigured(env),
       photo: isAiConfigured(env) && env.AI_VISION_ENABLED === "true",
     });
+  if (path === "/api/overview/route" && method === "GET") {
+    return json(
+      await activityRoute(
+        env,
+        user.id,
+        z.string().uuid().parse(url.searchParams.get("id")),
+      ),
+    );
+  }
+  if (path === "/api/overview" && method === "GET") {
+    const today = daySchema.parse(url.searchParams.get("today"));
+    const rows = await env.DB.prepare(
+      "SELECT date,revision,data FROM overview_days WHERE user_id=? AND date<=? AND (date>=? OR date=(SELECT MAX(date) FROM overview_days WHERE user_id=? AND date<=? AND json_type(data,'$.target') IS NOT NULL))",
+    )
+      .bind(user.id, today, addDays(today, -30), user.id, today)
+      .all<{ date: string; revision: number; data: string }>();
+    return json(
+      Object.fromEntries(
+        rows.results.map((r) => [
+          r.date,
+          { revision: r.revision, data: JSON.parse(r.data) },
+        ]),
+      ),
+    );
+  }
+  if (path === "/api/overview" && method === "PUT") {
+    const { date, revision, data } = z
+      .object({
+        date: daySchema,
+        revision: z.number().int().nonnegative(),
+        data: checkSchema,
+      })
+      .parse(await readJson(request, 4096));
+    const result =
+      revision === 0
+        ? await env.DB.prepare(
+            "INSERT INTO overview_days(user_id,date,revision,data) VALUES(?,?,1,?) ON CONFLICT(user_id,date) DO NOTHING",
+          )
+            .bind(user.id, date, JSON.stringify(data))
+            .run()
+        : await env.DB.prepare(
+            "UPDATE overview_days SET data=?,revision=revision+1 WHERE user_id=? AND date=? AND revision=?",
+          )
+            .bind(JSON.stringify(data), user.id, date, revision)
+            .run();
+    if (!result.meta.changes)
+      throw new HttpError(
+        409,
+        "Check-in changed on another device. Reload before editing.",
+      );
+    return json({ revision: revision + 1, data });
+  }
   if (path === "/api/fueling/caption" && method === "POST") {
     const { url } = z
       .object({
@@ -477,7 +531,7 @@ export async function handleRequest(
     if (path === "/api/health" && request.method === "GET") {
       try {
         const result = await env.DB.prepare(
-          "SELECT version FROM schema_version WHERE version=4",
+          "SELECT version FROM schema_version WHERE version=5",
         ).first();
         await env.DB.prepare(
           "SELECT r.id,s.user_id,i.user_id,a.request_id,u.id,se.id,ac.id,v.id,rl.id,us.bucket FROM records r,settings s,integrations i,ai_requests a,user u,session se,account ac,verification v,rateLimit rl,usage us LIMIT 0",

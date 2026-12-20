@@ -82,6 +82,7 @@ beforeAll(async () => {
     "0002_activity_link.sql",
     "0003_import_provenance.sql",
     "0004_fueling.sql",
+    "0005_overview.sql",
   ]) {
     const sql = await readFile(`migrations/${filename}`, "utf8");
     for (const statement of sql
@@ -158,6 +159,28 @@ it("stores plate counts, diary entries and exercise notes in the owner's workout
   await expect(handlePrivate(request(path), env, bob)).rejects.toMatchObject({
     status: 404,
   });
+});
+it("isolates daily check-ins, exports them and prevents stale edits", async () => {
+  const date = "2026-12-14",
+    data = { sleep: 342, readiness: 0, km: 0, target: 40 };
+  const save = (revision: number) =>
+    handlePrivate(
+      request("/api/overview", "PUT", { date, revision, data }),
+      env,
+      alice,
+    );
+  const get = () => request("/api/overview?today=2026-12-20");
+  await save(0);
+  await expect(save(0)).rejects.toMatchObject({ status: 409 });
+  await save(1);
+  await expect(save(1)).rejects.toMatchObject({ status: 409 });
+  expect(await (await handlePrivate(get(), env, bob)).json()).toEqual({});
+  expect(await (await handlePrivate(get(), env, alice)).json()).toEqual({
+    [date]: { revision: 2, data },
+  });
+  expect(
+    await (await handlePrivate(request("/api/export"), env, alice)).json(),
+  ).toMatchObject({ overviewDays: [{ date, ...data }] });
 });
 it("keeps fueling weeks private and rejects stale writes across devices", async () => {
   const path = "/api/fueling/week?monday=2026-12-14";

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { demoData } from "./demo";
+import type { CheckDays } from "./overview";
 import type { WeekState } from "./fueling";
 import {
   editableSchemas,
@@ -43,6 +44,7 @@ export async function api<T>(
   return result as T;
 }
 type Store = {
+  demoChecks: CheckDays;
   demoWeeks: Map<string, WeekState>;
   demo: boolean;
   settings: Settings;
@@ -99,6 +101,7 @@ export function DataProvider({
   );
   const [settings, setSettings] = useState(initial.settings);
   const [demoWeeks] = useState(() => new Map<string, WeekState>());
+  const [demoChecks, setDemoChecks] = useState<CheckDays>({});
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
   const [loading, setLoading] = useState(!demo);
   const [error, setError] = useState("");
@@ -258,6 +261,7 @@ export function DataProvider({
     <Context.Provider
       value={{
         demoWeeks,
+        demoChecks,
         demo,
         settings,
         entries,
@@ -274,6 +278,7 @@ export function DataProvider({
         hasMore: (kind) => !!cursors[kind],
         reset: () => {
           demoWeeks.clear();
+          setDemoChecks({});
           const next = demoData();
           setSettings(next.settings);
           setEntries(next.entries);

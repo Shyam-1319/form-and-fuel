@@ -8,6 +8,22 @@ export async function exportData(env: Env, userId: string) {
     .first<{ data: string }>();
   const now = new Date().toISOString();
   const metadata = {
+    overviewDays: (
+      await env.DB.prepare(
+        "SELECT date,data FROM overview_days WHERE user_id=? ORDER BY date",
+      )
+        .bind(userId)
+        .all<{ date: string; data: string }>()
+    ).results.map((r) => ({ date: r.date, ...JSON.parse(r.data) })),
+    overviewUnits: {
+      sleep: "minutes",
+      hrv: "rMSSD ms",
+      rhr: "bpm",
+      km: "km",
+      target: "km per week",
+      readiness: "%",
+      battery: "%",
+    },
     fuelingWeeks: (
       await env.DB.prepare(
         "SELECT monday,data FROM fueling_weeks WHERE user_id=? ORDER BY monday",

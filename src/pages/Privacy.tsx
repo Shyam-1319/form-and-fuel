@@ -55,6 +55,13 @@ export function Privacy() {
       </p>
       <h2>Your wearable connection</h2>
       <p>
+        Overview saves manual check-ins privately with your account. For a
+        mapped activity it requests the track from Intervals.icu and displays a
+        simplified outline. Asking the AI Team sends your question and the
+        displayed summary to Groq only after confirmation. It excludes GPS
+        coordinates.
+      </p>
+      <p>
         You may connect your own Intervals.icu account. Its API key is encrypted
         using AES-GCM with an application-level key outside D1. The API key is
         never returned after saving. Only read requests are made upstream. This

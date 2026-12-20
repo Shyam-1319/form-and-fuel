@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 const config = JSON.parse(readFileSync("wrangler.json", "utf8"));
 const base = process.env.APP_URL || config.vars.APP_URL;
-for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling", "/api/health"]) {
+for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling", "/overview", "/demo/overview", "/api/health"]) {
   const response = await fetch(base + path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   if (path === "/fueling" && !response.headers.get("permissions-policy")?.includes("microphone=(self)"))
@@ -19,6 +19,10 @@ for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling",
   console.log(`${path}: passed`);
 }
 const privateResponse = await fetch(base + "/api/records");
+for (const path of ["/api/overview?today=2026-12-14","/api/overview/route"]) {
+  if ((await fetch(base + path)).status !== 401) throw new Error("Overview must reject anonymous access");
+  console.log(path+" anonymous access rejected");
+}
 const weekResponse = await fetch(base + "/api/fueling/week?monday=2026-12-14");
 if (weekResponse.status !== 401) throw new Error("Weekly plans must reject anonymous access");
 console.log("Anonymous weekly plan access rejected");

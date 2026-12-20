@@ -9,6 +9,7 @@ import {
 import { encrypt, decrypt } from "./crypto";
 import { HttpError, type Env } from "./types";
 import { quota } from "./db";
+import { shapeRoute } from "../src/lib/overview";
 const number = (value: unknown): number | null =>
   typeof value === "number" && Number.isFinite(value) && value >= 0
     ? value
@@ -26,6 +27,8 @@ export function normalizeWellness(
     hrv.push({ value: number(raw.hrvSDNN)!, type: "SDNN", unit: "ms" });
   return {
     sleepSeconds: number(raw.sleepSecs),
+    readiness:
+      (number(raw.readiness) ?? 101) <= 100 ? number(raw.readiness) : null,
     sleepScore: number(raw.sleepScore),
     steps: number(raw.steps),
     restingHR: number(raw.restingHR),
@@ -49,6 +52,7 @@ export function normalizeActivity(
     start: raw.start_date_local,
     seconds: number(raw.moving_time),
     metres: number(raw.distance),
+    elevation: number(raw.total_elevation_gain),
     averageHR: number(raw.average_heartrate),
     maxHR: number(raw.max_heartrate),
     workoutCalories: number(raw.calories),
@@ -57,7 +61,35 @@ export function normalizeActivity(
     fetchedAt,
   };
 }
-async function upstream(env: Env, athlete: string, key: string, path: string) {
+export async function activityRoute(env: Env, userId: string, id: string) {
+  const row = await env.DB.prepare(
+    "SELECT i.credential,i.athlete_id,r.source_id FROM records r JOIN integrations i ON i.user_id=r.user_id AND i.athlete_id=r.source_account WHERE r.user_id=? AND r.id=? AND r.kind='activity'",
+  )
+    .bind(userId, id)
+    .first<{ credential: string; athlete_id: string; source_id: string }>();
+  if (
+    !row ||
+    !env.INTEGRATION_ENCRYPTION_KEY ||
+    !/^\w[\w-]{0,99}$/.test(row.source_id)
+  )
+    return [];
+  const key = await decrypt(
+    row.credential,
+    env.INTEGRATION_ENCRYPTION_KEY,
+    userId,
+  );
+  const map = (await upstream(env, row.athlete_id, key, "", row.source_id)) as {
+    latlngs?: unknown;
+  };
+  return shapeRoute(map?.latlngs);
+}
+async function upstream(
+  env: Env,
+  athlete: string,
+  key: string,
+  path: string,
+  mapId?: string,
+) {
   await quota(
     env.DB,
     `intervals:second:${new Date().toISOString().slice(0, 19)}`,
@@ -65,7 +97,11 @@ async function upstream(env: Env, athlete: string, key: string, path: string) {
     new Date(Date.now() + 60000).toISOString(),
   );
   const response = await fetch(
-    `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}${path}`,
+    mapId
+      ? "https://intervals.icu/api/v1/activity/" +
+          encodeURIComponent(mapId) +
+          "/map"
+      : `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}${path}`,
     {
       headers: {
         Authorization: `Basic ${btoa(`API_KEY:${key}`)}`,
@@ -249,6 +285,7 @@ export async function sync(
           [
             "sleepSecs",
             "sleepScore",
+            "readiness",
             "steps",
             "restingHR",
             "hrv",

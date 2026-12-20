@@ -247,6 +247,7 @@ export type Workout = z.infer<typeof sessionSchema>;
 export type Settings = z.infer<typeof settingsSchema>;
 export type Measurement = z.infer<typeof measurementSchema>;
 export type Wellness = {
+  readiness?: number | null;
   sleepSeconds: number | null;
   sleepScore: number | null;
   steps: number | null;
@@ -259,6 +260,7 @@ export type Wellness = {
   fetchedAt: string;
 };
 export type Activity = {
+  elevation?: number | null;
   name: string;
   type: string;
   start: string;

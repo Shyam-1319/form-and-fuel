@@ -1,0 +1,173 @@
+import { z } from "zod";
+import { addDays, daySchema, type Entry } from "./domain";
+import { dayIndex, startOfWeek } from "./fueling";
+const score = z.number().min(0).max(100);
+export const checkSchema = z.object({
+  sleep: z.number().positive().max(1440).optional(),
+  hrv: z.number().positive().max(2000).optional(),
+  rhr: z.number().positive().max(300).optional(),
+  readiness: score.optional(),
+  battery: score.optional(),
+  km: z.number().min(0).max(5000).optional(),
+  session: z.string().trim().max(70).optional(),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .optional(),
+  done: z.boolean().optional(),
+  easy: z.boolean().optional(),
+  dismissed: z.boolean().optional(),
+  target: z.number().min(0).max(10000).optional(),
+  event: daySchema.nullable().optional(),
+});
+export type Check = z.infer<typeof checkSchema>;
+export type CheckDays = Record<string, { revision: number; data: Check }>;
+export type Reading = {
+  date: string;
+  sleep?: number;
+  hrv?: number;
+  rhr?: number;
+  readiness?: number;
+  battery?: number;
+  km?: number;
+  minutes?: number;
+};
+export const metrics = ["sleep", "hrv", "rhr", "readiness", "battery"] as const;
+export type Metric = (typeof metrics)[number];
+export function normal(values: (number | undefined)[]) {
+  const v = values.filter((x): x is number => x != null && Number.isFinite(x));
+  if (!v.length) return;
+  const avg = v.reduce((a, b) => a + b, 0) / v.length;
+  const sd = Math.sqrt(
+    v.reduce((sum, x) => sum + (x - avg) ** 2, 0) / v.length,
+  );
+  return { avg, lo: Math.max(0, avg - sd), hi: avg + sd, count: v.length };
+}
+export function overviewData(
+  today: string,
+  days: CheckDays,
+  wellness: Entry<"wellness">[],
+  activities: Entry<"activity">[],
+) {
+  const series: Reading[] = Array.from({ length: 31 }, (_, i) => {
+    const date = addDays(today, i - 30);
+    const w = wellness.find((e) => e.date === date)?.data;
+    const records = activities.filter((e) => e.date === date);
+    const a = records.filter((e) => e.data.metres != null);
+    const timed = records.filter((e) => e.data.seconds != null);
+    const manual = days[date]?.data;
+    return {
+      date,
+      minutes: timed.length
+        ? timed.reduce((s, e) => s + e.data.seconds!, 0) / 60
+        : undefined,
+      sleep:
+        manual?.sleep ?? (w?.sleepSeconds ? w.sleepSeconds / 60 : undefined),
+      hrv:
+        manual?.hrv ??
+        w?.hrv.find((h) => h.type === "rMSSD" && h.value > 0)?.value,
+      rhr: manual?.rhr ?? (w?.restingHR || undefined),
+      readiness: manual?.readiness ?? w?.readiness ?? undefined,
+      battery: manual?.battery,
+      km:
+        manual?.km ??
+        (a.length
+          ? a.reduce((s, e) => s + e.data.metres!, 0) / 1000
+          : undefined),
+    };
+  });
+  const prior = series.slice(-15, -1),
+    now = series.at(-1)!;
+  const base = Object.fromEntries(
+    metrics.map((k) => [k, normal(prior.map((d) => d[k]))]),
+  ) as Record<Metric, ReturnType<typeof normal>>;
+  const monday = startOfWeek(today);
+  const week: Reading[] = Array.from(
+    { length: 7 },
+    (_, i) =>
+      series.find((d) => d.date === addDays(monday, i)) ?? {
+        date: addDays(monday, i),
+      },
+  );
+  const elapsed = week.slice(0, dayIndex(today) + 1);
+  const total = (dates: Pick<Reading, "km">[]) =>
+    dates.reduce((n, d) => n + (d.km ?? 0), 0);
+  const full = (dates: Pick<Reading, "km">[]) =>
+    dates.every((d) => d.km != null) ? total(dates) : undefined;
+  const current = elapsed.some((d) => d.km != null)
+    ? total(elapsed)
+    : undefined;
+  const comparable = normal(
+    [7, 14].map((offset) =>
+      full(
+        elapsed.map((d) =>
+          series.find((s) => s.date === addDays(d.date, -offset))!,
+        ),
+      ),
+    ),
+  );
+  const volume = normal([full(prior.slice(0, 7)), full(prior.slice(7))]);
+  const duration = normal(
+    [prior.slice(0, 7), prior.slice(7)].map((ds) =>
+      ds.every((d) => d.minutes != null)
+        ? ds.reduce((s, d) => s + d.minutes!, 0)
+        : undefined,
+    ),
+  );
+  return {
+    series,
+    now,
+    base,
+    week,
+    current,
+    volume,
+    duration,
+    comparable,
+    complete: full(elapsed) != null,
+    coverage: elapsed.filter((d) => d.km != null).length,
+  };
+}
+export function delta(
+  value: number | undefined,
+  b: ReturnType<typeof normal>,
+  unit: string,
+) {
+  if (value == null || !b) return "—";
+  const diff = Number((value - b.avg).toFixed(1));
+  return (diff > 0 ? "+" : "") + diff + unit;
+}
+export const formatSleep = (min: number) =>
+  Math.floor(Math.round(min) / 60) +
+  "h " +
+  String(Math.round(min) % 60).padStart(2, "0") +
+  "m";
+export function shapeRoute(points: unknown) {
+  if (!Array.isArray(points) || points.length < 2) return [];
+  const good = points.filter(
+    (p): p is [number, number] =>
+      Array.isArray(p) &&
+      Number.isFinite(p[0]) &&
+      Number.isFinite(p[1]) &&
+      Math.abs(p[0]) <= 90 &&
+      Math.abs(p[1]) <= 180,
+  );
+  if (good.length < 2) return [];
+  const cos = Math.cos((good[0][0] * Math.PI) / 180);
+  const xy = good
+    .filter(
+      (_, i) => i % Math.ceil(good.length / 180) === 0 || i === good.length - 1,
+    )
+    .map(([lat, lon]) => [lon * cos, -lat]);
+  const xs = xy.map((p) => p[0]),
+    ys = xy.map((p) => p[1]);
+  const x = Math.min(...xs),
+    y = Math.min(...ys),
+    w = Math.max(...xs) - x,
+    h = Math.max(...ys) - y;
+  if (!w && !h) return [];
+  const scale = Math.min(158 / w, 78 / h);
+  return xy.map(([a, b]) => [
+    Math.round(90 + (a - x - w / 2) * scale),
+    Math.round(50 + (b - y - h / 2) * scale),
+  ]);
+}
