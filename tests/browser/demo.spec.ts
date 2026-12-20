@@ -175,7 +175,7 @@ test("compact workout logger shows previous sets and saves entered weight and re
 });
 test("all direct routes load and dark mode works", async ({ page }) => {
   for (const [path, title] of [
-    ["history", "Every meal has a place."],
+    ["history", "Food history"],
     ["health", "A fuller picture of recovery."],
     ["progress", "Your story, over time."],
     ["settings", "Your space, your settings."],

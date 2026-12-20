@@ -12,13 +12,15 @@
 .fuel * {
   box-sizing: border-box;
 }
-.fuel {
-  margin: 0;
+.fuel,
+.fuel-surface {
   color: #261738;
   font:
     14px Schibsted,
     system-ui,
     sans-serif;
+}
+.fuel-surface {
   background:
     radial-gradient(ellipse at 3% 4%, #ece6f7 0, transparent 54%),
     radial-gradient(ellipse at 91% 92%, #e5efd9, transparent 49%),
@@ -26,6 +28,8 @@
     linear-gradient(135deg, #eee7fb, #f9e4ec 48%, #f4f7ee);
   background-attachment: fixed;
   min-height: 100vh;
+}
+.fuel {
   --ink: #19092b;
   --plum: #392052;
   --lime: #def79a;
@@ -176,10 +180,122 @@
   background: #51b68b;
   box-shadow: 0 0 0 4px #51b68b18;
 }
-.fuel {
+.fuel-surface {
   max-width: none;
   margin: auto;
   padding: 24px;
+}
+.fuel-history {
+  --ink: #261738;
+  --green: #45245e;
+  --muted: #695d78;
+  --soft: #f4f0fa;
+  --line: #e9e3f1;
+  --card: #fff;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.fuel-history :is(.history-filters, .card) {
+  background: #ffffffdf;
+  border: 1px solid white;
+  border-radius: 22px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 8px 24px #39205208;
+}
+.fuel-history .toolbar {
+  margin: 0;
+  align-items: flex-end;
+  gap: 14px;
+}
+.fuel-history .toolbar .field {
+  flex: 1;
+  min-width: 145px;
+  max-width: 220px;
+}
+.fuel-history .toolbar .field:first-of-type {
+  flex: 2;
+  max-width: none;
+}
+.fuel-history .segmented {
+  border-radius: 22px;
+  align-self: center;
+}
+.fuel-history .segmented button {
+  border-radius: 20px;
+  min-height: 36px;
+  color: #554168;
+}
+.fuel-history .segmented .selected {
+  background: #291439;
+  color: white;
+}
+.fuel-history .history-filters .button {
+  border-radius: 22px;
+  background: #e9f7f5;
+  color: #13595d;
+  border: 0;
+}
+.fuel-history .card .section-heading {
+  flex-wrap: wrap;
+}
+.fuel-history .section-heading > .pill {
+  max-width: 100%;
+  white-space: normal;
+  background: #f4f0fa;
+  color: #553976;
+}
+.fuel-history .history-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.fuel-history .history-row > div:first-child {
+  min-width: 160px;
+}
+.fuel-history .history-row .text-button {
+  min-height: 36px;
+}
+.fuel-history :is(input:not([type="checkbox"]), textarea, select) {
+  background: #fff;
+  color: #261738;
+}
+.fuel-history .card .split {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .fuel-history :is(.history-filters, .card) {
+    padding: 15px;
+  }
+  .fuel-history .toolbar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .fuel-history .toolbar .field {
+    max-width: none;
+    min-width: 0;
+  }
+  .fuel-history .toolbar :is(.field:first-of-type, .segmented) {
+    grid-column: 1/-1;
+  }
+  .fuel-history .segmented {
+    width: fit-content;
+    max-width: 100%;
+  }
+  .fuel-history .segmented button {
+    padding-inline: 8px;
+  }
+  .fuel-history .history-row {
+    gap: 6px 12px;
+  }
+  .fuel-history .history-row > div:first-child {
+    flex-basis: 65%;
+    min-width: 0;
+  }
+  .fuel-history .toolbar input {
+    min-width: 0;
+    padding-inline: 8px;
+  }
 }
 .fuel header {
   margin: 0 0 22px;
@@ -677,7 +793,7 @@
   }
 }
 @media (max-width: 980px) {
-  .fuel {
+  .fuel-surface {
     padding: 22px 16px 100px;
   }
   .fuel header {
@@ -788,7 +904,7 @@
     font-size: 13px;
     padding: 10px 11px;
   }
-  .fuel {
+  .fuel-surface {
     padding: 18px 12px 100px;
   }
   .fuel .fcard {
@@ -994,7 +1110,7 @@ body:has(.fuel-editor[open]) {
   .fuel-shell .topbar {
     padding-left: 90px;
   }
-  .fuel-shell .fuel {
+  .fuel-shell .fuel-surface {
     padding-left: 92px;
   }
   .fuel-shell .sidebar {
@@ -1242,7 +1358,7 @@ body:has(.fuel-editor[open]) {
   }
   .fuel-mobile-nav {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     position: fixed;
     z-index: 12;
     left: 50%;

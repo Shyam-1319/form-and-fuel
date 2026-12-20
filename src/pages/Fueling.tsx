@@ -43,7 +43,7 @@ import { recipeMeal } from "../lib/meals";
 import { useFuelWeek } from "../lib/useFuelWeek";
 import { Modal, Action, Field, fmt } from "../components/ui";
 import { RecipeImport } from "../components/RecipeImport";
-import { FoodEditor } from "./Food";
+import { FoodEditor, FoodHistory } from "./Food";
 import plate from "../assets/fuel-plate.svg";
 import "../fueling.css";
 const colors = ["#9564d4", "#20a99f", "#efa532"],
@@ -161,7 +161,7 @@ export function Fueling() {
   const today = dayInZone(new Date(), settings.timezone);
   const [date, setDate] = useState(today),
     [tab, setTab] = useState(0),
-    [weekly, setWeekly] = useState(false),
+    [historyRevision, setHistoryRevision] = useState(0),
     [notice, setNotice] = useState(""),
     [draft, setDraft] = useState<Draft>(),
     [detail, setDetail] = useState<Recipe>(),
@@ -173,11 +173,28 @@ export function Fueling() {
     [listener, setListener] = useState<Speech>(),
     [pending, setPending] = useState(false);
   const { week, monday, error, busy, update } = useFuelWeek(date);
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  const inHistory =
+    params.get("view") === "history" || params.get("from") === "history";
+  const weekly = params.get("view") === "week";
+  const view = inHistory ? "History" : weekly ? "Week" : "Day";
+  const suffix = inHistory
+    ? "&view=history" + (params.has("recipes") ? "&recipes=1" : "")
+    : weekly
+      ? "&view=week"
+      : "";
+  const logUrl = base + "/fueling?meal=log" + suffix;
   const editor = ["meal", "edit", "copy", "recipe"].some((key) =>
     params.has(key),
   ) && (
-    <FoodEditor key={params.toString()} initialDate={date} onSaved={setDate} />
+    <FoodEditor
+      key={params.toString()}
+      initialDate={inHistory ? today : date}
+      onSaved={(savedDate) => {
+        setDate(savedDate);
+        if (inHistory) setHistoryRevision((n) => n + 1);
+      }}
+    />
   );
   const recipes = useEntries("recipe"),
     meals = useEntries("meal"),
@@ -217,6 +234,75 @@ export function Fueling() {
       active = false;
     };
   }, [entries, monday, pageError, hasMore, loadMore, params]);
+  const title = (
+    <div className="fuel-title">
+      <h1>Fueling</h1>
+      <Link className="log-meal" to={logUrl} aria-haspopup="dialog">
+        <Plus size={17} /> Log meal
+      </Link>
+    </div>
+  );
+  const views = (
+    <div className="switch" role="group" aria-label="Fueling view">
+      {["Day", "Week", "History"].map((name, i) => (
+        <button
+          key={name}
+          className={view === name ? "active" : ""}
+          aria-pressed={view === name}
+          onClick={() => {
+            if (name === view) return;
+            listener?.abort();
+            if (i < 2) setTab(i);
+            setParams(i === 0 ? {} : { view: name.toLowerCase() });
+          }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+  const shortcuts = (
+    <nav className="fuel-mobile-nav" aria-label="Fueling shortcuts">
+      <Link to={base || "/"}>
+        <LayoutDashboard />
+        Home
+      </Link>
+      <Link
+        to={base + "/fueling"}
+        aria-current="page"
+        onClick={() => window.scrollTo(0, 0)}
+      >
+        <Salad />
+        Fueling
+      </Link>
+      <Link to={base + "/workouts"}>
+        <Dumbbell />
+        Workouts
+      </Link>
+      <Link to={base + "/progress"}>
+        <ChartNoAxesCombined />
+        Progress
+      </Link>
+    </nav>
+  );
+  if (inHistory)
+    return (
+      <>
+        {editor}
+        <div className="fuel-surface">
+          <div className="fuel">
+            <header className="between">
+              {title}
+              {views}
+            </header>
+            {shortcuts}
+          </div>
+          <div className="fuel-history">
+            <FoodHistory revision={historyRevision} />
+          </div>
+        </div>
+      </>
+    );
   if (error || pageError)
     return (
       <>
@@ -419,19 +505,10 @@ export function Fueling() {
   return (
     <>
       {editor}
-      <div className="fuel">
+      <div className="fuel fuel-surface">
         <header className="between">
           <div>
-            <div className="fuel-title">
-              <h1>Fueling</h1>
-              <Link
-                className="log-meal"
-                to={base + "/fueling?meal=log"}
-                aria-haspopup="dialog"
-              >
-                <Plus size={17} /> Log meal
-              </Link>
-            </div>
+            {title}
             <p className="tagline">
               {
                 {
@@ -462,20 +539,7 @@ export function Fueling() {
                 </button>
               ))}
             </div>
-            <div className="switch">
-              {["Day", "Week"].map((x, i) => (
-                <button
-                  key={x}
-                  className={weekly === !!i ? "active" : ""}
-                  onClick={() => {
-                    setWeekly(!!i);
-                    setTab(i);
-                  }}
-                >
-                  {x}
-                </button>
-              ))}
-            </div>
+            {views}
             <Link className="glass flex pill-link" to={base + "/targets"}>
               <Pencil size={14} /> Edit targets
             </Link>
@@ -682,7 +746,7 @@ export function Fueling() {
                 <Link
                   className="flex small"
                   style={{ color: "white" }}
-                  to={base + "/fueling?meal=photo"}
+                  to={base + "/fueling?meal=photo" + suffix}
                   aria-haspopup="dialog"
                 >
                   <Camera size={16} /> Photo or camera
@@ -777,7 +841,7 @@ export function Fueling() {
                     <div className="grow">
                       <Link
                         className="ellipsis"
-                        to={base + "/fueling?edit=" + x.id}
+                        to={base + "/fueling?edit=" + x.id + suffix}
                       >
                         {x.data.title}
                       </Link>
@@ -793,7 +857,7 @@ export function Fueling() {
               ) : (
                 <div className="fempty">
                   <p>No meals logged for this day.</p>
-                  <Link className="fsecondary" to={base + "/fueling?meal=log"}>
+                  <Link className="fsecondary" to={logUrl}>
                     + Log a meal
                   </Link>
                 </div>
@@ -841,13 +905,17 @@ export function Fueling() {
           {tab === 0 && (
             <>
               <div className="between wrap">
-                <Link className="small" to={base + "/history?recipes=1"}>
+                <Link
+                  className="small"
+                  to={base + "/fueling?view=history&recipes=1"}
+                  onClick={() => window.scrollTo(0, 0)}
+                >
                   Manage recipes →
                 </Link>
                 <div className="actions">
                   <Link
                     className="fsecondary"
-                    to={base + "/fueling?meal=recipe"}
+                    to={base + "/fueling?meal=recipe" + suffix}
                   >
                     + Add recipe
                   </Link>
@@ -1141,32 +1209,7 @@ export function Fueling() {
           <small>Wearable calories never change your targets.</small>
           <Link to={base + "/health"}>Manage water logs →</Link>
         </footer>
-        <nav className="fuel-mobile-nav" aria-label="Fueling shortcuts">
-          <Link to={base || "/"}>
-            <LayoutDashboard />
-            Home
-          </Link>
-          <Link
-            to={base + "/fueling"}
-            aria-current="page"
-            onClick={() => window.scrollTo(0, 0)}
-          >
-            <Salad />
-            Fueling
-          </Link>
-          <Link to={base + "/history"}>
-            <Utensils />
-            History
-          </Link>
-          <Link to={base + "/workouts"}>
-            <Dumbbell />
-            Workouts
-          </Link>
-          <Link to={base + "/progress"}>
-            <ChartNoAxesCombined />
-            Progress
-          </Link>
-        </nav>
+        {shortcuts}
       </div>
       {detail && (
         <Modal title={detail.data.title} onClose={() => setDetail(undefined)}>

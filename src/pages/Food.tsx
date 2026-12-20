@@ -3,12 +3,7 @@ import { CopyDayMeals } from "../components/CopyDayMeals";
 import { QuickMeals, SaveFavourite } from "../components/QuickMeals";
 import { recipeMeal } from "../lib/meals";
 import { useEffect, useRef, useState } from "react";
-import {
-  Link,
-  useLocation,
-  useNavigate,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Plus,
   Sparkles,
@@ -32,7 +27,7 @@ import {
   type Food,
   type Meal,
 } from "../lib/domain";
-import { Heading, Card, Field, Action, Empty, fmt } from "../components/ui";
+import { Card, Field, Action, Empty, fmt } from "../components/ui";
 export function FoodEditor({
   initialDate,
   onSaved,
@@ -52,7 +47,13 @@ export function FoodEditor({
   const nav = useNavigate();
   const base = demo ? "/demo" : "";
   const destination =
-    base + (params.get("from") === "history" ? "/history" : "/fueling");
+    base +
+    "/fueling" +
+    (params.get("view") === "history" || params.get("from") === "history"
+      ? "?view=history" + (params.has("recipes") ? "&recipes=1" : "")
+      : params.get("view") === "week"
+        ? "?view=week"
+        : "");
   const dialog = useRef<HTMLDialogElement>(null);
   const mode = params.get("meal");
   const missing =
@@ -581,7 +582,10 @@ export function FoodEditor({
                 >
                   Save current meal as recipe
                 </Action>
-                <Link className="text-button" to={`${base}/history?recipes=1`}>
+                <Link
+                  className="text-button"
+                  to={`${base}/fueling?view=history&recipes=1`}
+                >
                   Manage recipes
                 </Link>
               </Card>
@@ -592,15 +596,20 @@ export function FoodEditor({
     </dialog>
   );
 }
-export function FoodHistory() {
+export function FoodHistory({ revision }: { revision: number }) {
   const [copyDay, setCopyDay] = useState(false);
   const [copyNotice, setCopyNotice] = useState("");
   const { remove, save, loadMore, hasMore, demo, findMeals } = useData();
   const meals = useEntries("meal"),
     recipes = useEntries("recipe");
-  const base = useLocation().pathname.startsWith("/demo") ? "/demo" : "";
-  const [params] = useSearchParams();
-  const [templates, setTemplates] = useState(params.has("recipes"));
+  const base = demo ? "/demo" : "";
+  const [params, setParams] = useSearchParams();
+  const templates = params.has("recipes");
+  function setTemplates(show: boolean) {
+    setParams(show ? { view: "history", recipes: "1" } : { view: "history" }, {
+      replace: true,
+    });
+  }
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [query, setQuery] = useState("");
@@ -633,7 +642,7 @@ export function FoodHistory() {
       active = false;
       clearTimeout(timer);
     };
-  }, [demo, query, from, to, searchKey, findMeals]);
+  }, [demo, query, from, to, searchKey, findMeals, revision]);
   const searching = !!query.trim() && !demo;
   const selected = meals.filter(
     (e) =>
@@ -649,87 +658,77 @@ export function FoodHistory() {
   const dates = [...new Set(selected.map((e) => e.date))];
   return (
     <>
-      <Heading
-        eyebrow="YOUR NUTRITION JOURNAL"
-        title="Every meal has a place."
-        description="Review what you’ve recorded, and adjust whenever you need to."
-        action={
-          <div className="split">
-            <button
-              className="button secondary"
-              onClick={() => setCopyDay(true)}
-            >
-              <Copy size={17} /> Copy a day
-            </button>
-            <Link
-              className="button"
-              to={`${base}/fueling?meal=log&from=history`}
-            >
-              <Plus size={17} /> Add meal
-            </Link>
-          </div>
-        }
-      />
-      {copyNotice && (
-        <p className="success" role="status">
-          {copyNotice}
-        </p>
-      )}
-      {copyDay && (
-        <CopyDayMeals
-          onClose={() => setCopyDay(false)}
-          onSaved={(date, count) => {
-            setCopyDay(false);
-            setTemplates(false);
-            setFrom(date);
-            setTo(date);
-            setCopyNotice(`Copied ${count} meal(s) to ${date}.`);
-          }}
-        />
-      )}
-      <div className="toolbar">
-        <div className="segmented">
-          <button
-            className={!templates ? "selected" : ""}
-            onClick={() => setTemplates(false)}
-          >
-            Food diary
-          </button>
-          <button
-            className={templates ? "selected" : ""}
-            onClick={() => setTemplates(true)}
-          >
-            Recipes & saved meals
+      <section className="history-filters">
+        <div className="section-heading">
+          <h2>Food history</h2>
+          <button className="button secondary" onClick={() => setCopyDay(true)}>
+            <Copy size={17} /> Copy a day
           </button>
         </div>
-        {!templates && (
-          <>
-            <Field label="Search food history">
-              <input
-                type="search"
-                maxLength={160}
-                placeholder="Meal, ingredient or notes"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </Field>
-            <Field label="From">
-              <input
-                type="date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-            </Field>
-            <Field label="Through">
-              <input
-                type="date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-              />
-            </Field>
-          </>
+        {copyNotice && (
+          <p className="success" role="status">
+            {copyNotice}
+          </p>
         )}
-      </div>
+        {copyDay && (
+          <CopyDayMeals
+            onClose={() => setCopyDay(false)}
+            onSaved={(date, count) => {
+              setCopyDay(false);
+              setTemplates(false);
+              setQuery("");
+              setFrom(date);
+              setTo(date);
+              setCopyNotice(`Copied ${count} meal(s) to ${date}.`);
+            }}
+          />
+        )}
+        <div className="toolbar">
+          <div className="segmented">
+            <button
+              className={!templates ? "selected" : ""}
+              aria-pressed={!templates}
+              onClick={() => setTemplates(false)}
+            >
+              Food diary
+            </button>
+            <button
+              className={templates ? "selected" : ""}
+              aria-pressed={templates}
+              onClick={() => setTemplates(true)}
+            >
+              Recipes & saved meals
+            </button>
+          </div>
+          {!templates && (
+            <>
+              <Field label="Search food history">
+                <input
+                  type="search"
+                  maxLength={160}
+                  placeholder="Meal, ingredient or notes"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </Field>
+              <Field label="From">
+                <input
+                  type="date"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </Field>
+              <Field label="Through">
+                <input
+                  type="date"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+        </div>
+      </section>
       {!templates && searchError && (
         <p role="alert">Could not search meals: {searchError}</p>
       )}
@@ -750,7 +749,7 @@ export function FoodHistory() {
               <div className="split">
                 <Link
                   className="text-button"
-                  to={`${base}/fueling?recipe=${r.id}&from=history`}
+                  to={`${base}/fueling?recipe=${r.id}&view=history&recipes=1`}
                 >
                   Load in meal editor
                 </Link>
@@ -843,14 +842,14 @@ export function FoodHistory() {
                     <span>{fmt(totals(e.data.foods).calories)} kcal</span>
                     <Link
                       className="text-button"
-                      to={`${base}/fueling?edit=${e.id}&from=history`}
+                      to={`${base}/fueling?edit=${e.id}&view=history`}
                     >
                       Edit
                     </Link>
                     <Link
                       className="text-button"
                       title="Copy to a new meal preview"
-                      to={`${base}/fueling?copy=${e.id}&from=history`}
+                      to={`${base}/fueling?copy=${e.id}&view=history`}
                     >
                       <Copy size={16} /> Log again
                     </Link>

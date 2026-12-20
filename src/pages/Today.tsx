@@ -206,7 +206,7 @@ export function Today() {
                   Today’s meals <span className="count">{todays.length}</span>
                 </h2>
               </div>
-              <Link className="text-button" to={`${base}/history`}>
+              <Link className="text-button" to={`${base}/fueling?view=history`}>
                 Food history <ArrowUpRight size={16} />
               </Link>
             </div>

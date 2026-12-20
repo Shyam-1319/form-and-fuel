@@ -11,7 +11,6 @@ import {
   Leaf,
   LayoutDashboard,
   Salad,
-  Utensils,
   Dumbbell,
   Heart,
   ChartNoAxesCombined,
@@ -27,7 +26,6 @@ import { DataProvider, useData, api } from "./lib/store";
 import { Auth } from "./pages/Auth";
 import { Today } from "./pages/Today";
 import { Fueling } from "./pages/Fueling";
-import { FoodHistory } from "./pages/Food";
 import { Workouts } from "./pages/Workouts";
 import { Health } from "./pages/Health";
 import { Progress } from "./pages/Progress";
@@ -36,7 +34,6 @@ import { Privacy } from "./pages/Privacy";
 const navigation = [
   ["", "Home", LayoutDashboard],
   ["fueling", "Fueling", Salad],
-  ["history", "Food history", Utensils],
   ["workouts", "Workouts", Dumbbell],
   ["health", "Health & recovery", Heart],
   ["progress", "Progress", ChartNoAxesCombined],
@@ -304,11 +301,19 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                 element={
                   <Navigate
                     replace
-                    to={`${base}/fueling?meal=log&from=history&${location.search.slice(1)}`}
+                    to={`${base}/fueling?view=history&meal=log${location.search.replace(/^\?/, "&")}`}
                   />
                 }
               />
-              <Route path={`${base}/history`} element={<FoodHistory />} />
+              <Route
+                path={`${base}/history`}
+                element={
+                  <Navigate
+                    replace
+                    to={`${base}/fueling?view=history${location.search.replace(/^\?/, "&")}`}
+                  />
+                }
+              />
               <Route path={`${base}/workouts`} element={<Workouts />} />
               <Route path={`${base}/health`} element={<Health />} />
               <Route path={`${base}/progress`} element={<Progress />} />

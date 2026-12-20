@@ -184,14 +184,14 @@ test("Fueling shares journal entries, plans, targets and shopping checks", async
   await button("3. Grocery List").click();
   const first = page.locator(".aisle input").first();
   await first.check();
-  await page.getByRole("link", { name: "Food history", exact: true }).click();
+  await button("History").click();
+  await expect(
+    page.getByRole("heading", { name: "Food history" }),
+  ).toBeVisible();
   await expect(
     page.getByText("Synthetic fruit bowl", { exact: true }).first(),
   ).toBeVisible();
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "Fueling" })
-    .click();
+  await button("Day").click();
   await expect(button("Electrolytes ✓")).toHaveAttribute(
     "aria-pressed",
     "true",

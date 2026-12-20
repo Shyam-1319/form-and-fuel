@@ -7,6 +7,7 @@ test("favourites load an adjustable preview and recent meals repeat only after c
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo/add-meal");
   await expect(page).toHaveURL(/\/demo\/fueling\?/);
+  const editor = page.getByRole("dialog");
   await page
     .getByLabel("Meal name", { exact: true })
     .fill("Favourite test oats");
@@ -15,18 +16,18 @@ test("favourites load an adjustable preview and recent meals repeat only after c
   await page
     .getByRole("combobox", { name: "Category", exact: true })
     .selectOption("Snack");
-  await page
+  await editor
     .getByRole("button", { name: "Save to favourites", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Saved to favourites", exact: true }),
+    editor.getByRole("button", { name: "Saved to favourites", exact: true }),
   ).toBeDisabled();
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Favourite test oats", exact: true }),
   ).toHaveCount(0);
   await page
-    .getByRole("link", { name: "Add meal", exact: true })
+    .getByRole("link", { name: "Log meal", exact: true })
     .last()
     .click();
   await page
@@ -51,7 +52,7 @@ test("favourites load an adjustable preview and recent meals repeat only after c
     page.getByRole("heading", { name: "Favourite test oats", exact: true }),
   ).toHaveCount(1);
   await page
-    .getByRole("link", { name: "Add meal", exact: true })
+    .getByRole("link", { name: "Log meal", exact: true })
     .last()
     .click();
   await page.getByRole("button", { name: "Recent meals", exact: true }).click();
@@ -81,10 +82,8 @@ test("favourites load an adjustable preview and recent meals repeat only after c
   await card.getByRole("button", { name: "Remove from favourites" }).click();
   await card.getByRole("link", { name: "Load in meal editor" }).click();
   await expect(page).toHaveURL(/\/fueling\?recipe=/);
-  await expect(page.getByRole("heading", { name: "What’s on your plate?" })).toBeVisible();
-  await expect(page.getByLabel("Calories (kcal)", { exact: true })).toHaveValue(
-    "300",
-  );
+  await expect(editor.getByRole("heading", { name: "What’s on your plate?" })).toBeVisible();
+  await expect(editor.getByLabel("Calories (kcal)", { exact: true })).toHaveValue("300");
   await expect(
     page
       .locator(".quick-meal-choice")
