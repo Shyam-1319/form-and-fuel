@@ -83,7 +83,11 @@ test("AI preview cancels without saving; manual corrections save explicitly", as
   await expect(
     page.getByRole("heading", { name: "Browser test oats", exact: true }),
   ).toHaveCount(1);
-  await expect(page.getByText("333 kcal", { exact: true })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const savedMeal = page
+    .locator(".history-row")
+    .filter({ hasText: "Browser test oats" });
+  await expect(savedMeal.getByText("333 kcal", { exact: true })).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Browser test oats", exact: true }),
