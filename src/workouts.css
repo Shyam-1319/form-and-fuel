@@ -1,0 +1,394 @@
+.training.fuel-surface {
+  --ink: #19092b;
+  --green: #33174a;
+  --muted: #695c78;
+  --soft: #f1eafa;
+  --line: #63498422;
+  --glass: #ffffffb5;
+  --edge: #fffd;
+  --accent: #daff7d;
+  --shadow: 0 8px 26px #31174208;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  padding-bottom: 48px;
+}
+.training-content {
+  max-width: 1190px;
+  margin: auto;
+}
+.app-shell:has(.training) .topbar {
+  height: 56px;
+  min-height: 56px;
+}
+.training .page-heading {
+  margin-bottom: 17px;
+  gap: 12px;
+}
+.training .page-heading .split {
+  gap: 9px;
+}
+.training .eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+.training h1 {
+  font: 640 clamp(34px, 3.2vw, 46px)/1.04 Schibsted;
+  letter-spacing: -0.055em;
+  margin: 0;
+}
+.training :is(h2, h3) {
+  letter-spacing: -0.035em;
+}
+.training .button {
+  border-radius: 30px;
+  font-weight: 580;
+}
+.training .button.secondary {
+  background: var(--glass);
+  border-color: var(--edge);
+}
+.training .button:not(.danger, .secondary, .ghost) {
+  background: #19092b;
+  color: white;
+}
+.training .pill {
+  border-radius: 18px;
+  font-size: 12px;
+}
+.training-views {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 32px;
+  padding: 5px;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+.training-views button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  min-height: 42px;
+  color: var(--muted);
+  font-weight: 580;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+}
+.training-views button:hover {
+  background: var(--soft);
+}
+.training-views [aria-pressed="true"],
+.training .load-mode button.selected {
+  background: #19092b;
+  color: white;
+}
+.training-views [aria-pressed="true"] svg {
+  color: var(--accent);
+}
+.training .workout-plans {
+  max-width: none;
+  gap: 8px;
+}
+.training .card,
+.training .workout-diary,
+.training .exercise-progress-stats > div {
+  padding: 19px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 23px;
+  box-shadow: var(--shadow);
+  margin-bottom: 16px;
+}
+.training .modal {
+  border-radius: 24px;
+  color: var(--ink);
+}
+.training :is(input, select, textarea) {
+  border-radius: 13px;
+}
+.training :is(input, select, textarea):focus {
+  outline: 2px solid #9b80d2;
+  outline-offset: 1px;
+}
+.training .workout-selector,
+.training .training-empty,
+.training .exercise-progress-stats > div:first-child {
+  background:
+    radial-gradient(ellipse at 96% 0, #654579, transparent 62%),
+    linear-gradient(115deg, #1c0b2e, #391e51);
+  color: white;
+  border: 0;
+  --muted: #e0d7f4;
+}
+.training .workout-selector .field > span {
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.training .workout-selector select {
+  background-color: #ffffff18;
+  border: 1px solid #ffffff38;
+  color: white;
+  font-size: 15px;
+  padding: 11px 12px;
+  font-weight: 550;
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.training .workout-selector option {
+  color: #19092b;
+  background: white;
+}
+.training .workout-selector select:focus {
+  outline-color: var(--accent);
+}
+.training .workout-day-heading {
+  margin: 22px 3px 14px;
+}
+.training .workout-day-heading h2,
+.training .training-empty h2 {
+  font:
+    italic 510 clamp(25px, 2.3vw, 35px)/1.12 Newsreader,
+    serif;
+  letter-spacing: -0.034em;
+}
+.training .workout-day-heading > span {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.training .workout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  margin-bottom: 10px;
+  align-items: start;
+}
+.training .modal .workout-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.training .workout-exercise {
+  margin: 0;
+  min-width: 0;
+}
+.training .workout-number {
+  font-size: 13px;
+  font-weight: 640;
+  color: #392153;
+  background: #e6dafa;
+  min-width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.training .workout-exercise:nth-child(3n + 2) .workout-number {
+  background: #d4ecfe;
+}
+.training .workout-exercise:nth-child(3n) .workout-number {
+  background: #e1f7b1;
+}
+.training .workout-play:not(:disabled) {
+  background: var(--accent);
+  color: #19092b;
+  border: 0;
+}
+.training .load-mode {
+  background: var(--soft);
+  padding: 3px;
+}
+.training .workout-target {
+  background: transparent;
+  padding: 4px;
+  font-size: 13px;
+}
+.training .workout-set-table thead th {
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  font-size: 11px;
+}
+.training .workout-set-table td input {
+  background: var(--glass);
+  padding: 10px 3px;
+  font-weight: 580;
+}
+.training .workout-set-table tr:focus-within th {
+  color: #8650bd;
+}
+.training .workout-set-table .workout-previous {
+  font-weight: 540;
+}
+.training .workout-add-set {
+  border-radius: 24px;
+  font-weight: 570;
+  background: var(--soft);
+}
+.training .workout-add-set:not(.note-toggle) {
+  background: #e2d6fb;
+  color: #35174d;
+}
+.training .workout-add-set:hover,
+.training .workout-play:hover {
+  filter: brightness(0.95);
+}
+.training .workout-options summary {
+  width: fit-content;
+}
+.training .workout-exercise .workout-options {
+  margin: 10px 0 0;
+}
+.training .workout-diary .field {
+  margin: 0;
+}
+.training .workout-diary textarea {
+  background: var(--glass);
+}
+.training .training-empty {
+  text-align: center;
+  padding: 44px 18px;
+}
+.training .training-empty svg,
+.training .exercise-progress-stats > div:first-child strong {
+  color: var(--accent);
+}
+.training .training-empty h2 {
+  margin: 15px 0 7px;
+}
+.training .exercise-progress-stats {
+  gap: 12px;
+}
+.training .exercise-progress-stats > div {
+  background: var(--soft);
+  margin: 0;
+}
+.training .workout-save .button {
+  min-height: 50px;
+}
+.training .section-heading {
+  flex-wrap: wrap;
+}
+.training .workout-finished svg {
+  color: var(--green);
+}
+.training .workout-finished {
+  padding: 36px 12px;
+}
+@media (max-width: 900px) {
+  .app-shell:has(.training) .topbar {
+    position: sticky;
+    top: 0;
+  }
+  .training.fuel-surface {
+    padding: 16px 12px 44px;
+  }
+  .training .workout-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 365px), 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .training .page-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .training .page-heading .button {
+    flex: 1;
+    padding: 10px 4px;
+    gap: 6px;
+  }
+  .training-views {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 24px;
+  }
+  .training-views button {
+    font-size: 12px;
+    gap: 5px;
+    padding: 4px 0;
+  }
+  .training .card,
+  .training .workout-diary {
+    padding: 15px;
+    border-radius: 20px;
+  }
+  .training .workout-selector {
+    gap: 12px;
+  }
+  .training .workout-selector select {
+    font-size: 16px;
+    padding: 10px 7px;
+  }
+  .training .workout-exercise {
+    padding: 14px 10px;
+  }
+  .training .workout-set-table thead th {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .training .workout-day-heading {
+    margin: 18px 2px 12px;
+  }
+  .training .workout-day-heading > span {
+    font-size: 11px;
+  }
+  .training .workout-set-table .workout-previous {
+    font-size: 11px;
+  }
+  .training .workout-load-row {
+    gap: 4px;
+  }
+  .training .workout-target {
+    font-size: 12px;
+  }
+}
+@media (max-width: 365px) {
+  .training-views button {
+    font-size: 11px;
+  }
+  .training-views svg {
+    display: none;
+  }
+  .training .workout-day-heading {
+    display: block;
+  }
+  .training .workout-number {
+    display: none;
+  }
+}
+[data-theme="dark"] .training {
+  background:
+    radial-gradient(ellipse at top left, #35264b, transparent 70%),
+    linear-gradient(140deg, #21152c, #17282c);
+  --ink: #f6f2ff;
+  --muted: #d0c5dd;
+  --soft: #463758;
+  --line: #ffffff26;
+  --green: #d9c1ff;
+  --glass: #302a40eb;
+  --edge: #ffffff18;
+}
+[data-theme="dark"]
+  .training
+  :is(
+    .training-views [aria-pressed="true"],
+    .load-mode .selected,
+    .button:not(.secondary, .danger, .ghost)
+  ) {
+  background: var(--accent);
+  color: #19092b;
+}
+[data-theme="dark"] .training-views [aria-pressed="true"] svg {
+  color: inherit;
+}
+[data-theme="dark"] .training .button.secondary {
+  background: var(--soft);
+  color: var(--ink);
+}
+[data-theme="dark"] .training .workout-set-table td input {
+  background: #201831;
+}

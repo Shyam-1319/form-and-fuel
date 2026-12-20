@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   Salad,
   Dumbbell,
-  Heart,
   ChartNoAxesCombined,
   Sun,
   Moon,
@@ -26,7 +25,6 @@ import { Auth } from "./pages/Auth";
 import { Fueling } from "./pages/Fueling";
 import { Home } from "./pages/Overview";
 import { Workouts } from "./pages/Workouts";
-import { Health } from "./pages/Health";
 import { Progress } from "./pages/Progress";
 import { Settings } from "./pages/Settings";
 import { Privacy } from "./pages/Privacy";
@@ -34,7 +32,6 @@ const navigation = [
   ["", "Home", LayoutDashboard],
   ["fueling", "Fueling", Salad],
   ["workouts", "Workouts", Dumbbell],
-  ["health", "Health & recovery", Heart],
   ["progress", "Progress", ChartNoAxesCombined],
 ] as const;
 export default function App() {
@@ -126,7 +123,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       className={
         atHome && settings.onboarded
           ? "app-shell fuel-shell overview-shell"
-          : location.pathname === base + "/fueling" && settings.onboarded
+          : [base + "/fueling", base + "/workouts"].includes(
+                location.pathname,
+              ) && settings.onboarded
             ? "app-shell fuel-shell"
             : "app-shell"
       }
@@ -328,7 +327,12 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                 }
               />
               <Route path={`${base}/workouts`} element={<Workouts />} />
-              <Route path={`${base}/health`} element={<Health />} />
+              <Route
+                path={`${base}/health`}
+                element={
+                  <Navigate replace to={home + location.search + "#health"} />
+                }
+              />
               <Route path={`${base}/progress`} element={<Progress />} />
               <Route
                 path={`${base}/profile`}

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 const config = JSON.parse(readFileSync("wrangler.json", "utf8"));
 const base = process.env.APP_URL || config.vars.APP_URL;
-for (const path of ["/", "/demo", "/demo/workouts", "/fueling", "/demo/fueling", "/overview", "/demo/overview", "/api/health"]) {
+for (const path of ["/", "/demo", "/workouts", "/demo/workouts", "/health", "/demo/health", "/fueling", "/demo/fueling", "/overview", "/demo/overview", "/api/health"]) {
   const response = await fetch(base + path);
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   if (path === "/fueling" && !response.headers.get("permissions-policy")?.includes("microphone=(self)"))

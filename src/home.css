@@ -508,3 +508,163 @@
 [data-theme="dark"] .home-log :is(.home-history button, .home-meal):hover {
   background: #ffffff1f;
 }
+.home-vitals.ov-card {
+  scroll-margin-top: 16px;
+}
+.home-vitals h3 {
+  margin: 0;
+}
+.ov-score .home-trends {
+  color: var(--lime);
+  font-size: 12px;
+  padding: 5px 0 0;
+}
+.home-health {
+  --ink: var(--pl);
+  --green: #34164c;
+  --soft: #eee6fa;
+  margin-top: 16px;
+  color: var(--pl);
+  overflow-wrap: anywhere;
+}
+.home-health nav {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  background: #ffffffa6;
+  padding: 4px;
+  border-radius: 26px;
+  margin-bottom: 16px;
+}
+.home-health nav a {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 11px 20px;
+  color: inherit;
+  font-weight: 570;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 22px;
+}
+.home-health nav [aria-current] {
+  background: #19092b;
+  color: white;
+}
+.home-health .card {
+  background: #ffffffb5;
+  padding: 18px;
+  margin-bottom: 16px;
+  border-radius: 22px;
+  border-color: #fffd;
+  box-shadow: 0 8px 26px #31174206;
+}
+.home-health .stats-grid,
+.home-health .two-column {
+  gap: 0 16px;
+  margin: 0;
+}
+.home-health .two-column > .card:nth-child(2) {
+  grid-row: span 2;
+}
+.home-health .two-column > .card:last-child {
+  grid-column: 1/-1;
+}
+.home-health .stat-value {
+  font-size: 26px;
+  margin: 7px 0;
+}
+.home-health .chart-bars {
+  gap: 5px;
+}
+.home-health .bar-column {
+  min-width: 0;
+}
+.home-health .bar-column small {
+  white-space: nowrap;
+  overflow: visible;
+  background: none;
+  width: max-content;
+}
+.home-health .bar:not(.missing) {
+  background: #bca4e9;
+}
+.home-health .bar.current:not(.missing) {
+  background: #7248aa;
+}
+.home-health .history-row strong {
+  margin-right: auto;
+}
+.home-health .button {
+  border-radius: 24px;
+}
+.home-health .section-heading {
+  flex-wrap: wrap;
+}
+.home-health .section-heading h2 {
+  font-size: 18px;
+}
+.home-health .rhythm-row {
+  gap: 10px;
+}
+.home-health .rhythm-row strong {
+  text-align: right;
+}
+.home-health .card > p:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .home-vitals.ov-card {
+    scroll-margin-top: 74px;
+  }
+}
+@media (max-width: 760px) {
+  .home-health .two-column {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-health .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-health nav {
+    width: 100%;
+  }
+  .home-health nav a {
+    font-size: 12px;
+    padding: 12px 4px;
+  }
+  .home-health .history-row {
+    gap: 9px;
+  }
+  .home-health .card {
+    padding: 14px;
+  }
+  .home-health .stat-value {
+    font-size: 22px;
+  }
+  .home-health .section-heading {
+    gap: 8px;
+  }
+  .home-health .button {
+    padding: 10px 12px;
+  }
+}
+@media (max-width: 520px), (min-width: 761px) and (max-width: 1100px) {
+  .home-health .bar-column:nth-last-child(even) small {
+    visibility: hidden;
+  }
+}
+[data-theme="dark"] .home-health {
+  --soft: #483959;
+  --green: #dcbcff;
+}
+[data-theme="dark"] .home-health :is(nav, .card) {
+  background: #302a40db;
+  border-color: var(--line);
+}
+[data-theme="dark"] .home-health nav [aria-current] {
+  background: #daff7d;
+  color: #19092b;
+}
+[data-theme="dark"] .home-health .button:not(.secondary) {
+  background: #daff7d;
+  color: #19092b;
+}

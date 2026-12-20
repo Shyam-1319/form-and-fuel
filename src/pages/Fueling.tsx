@@ -1207,7 +1207,7 @@ export function Fueling() {
         </section>
         <footer className="between wrap">
           <small>Wearable calories never change your targets.</small>
-          <Link to={base + "/health"}>Manage water logs →</Link>
+          <Link to={(base || "/") + "#water"}>Manage water logs →</Link>
         </footer>
         {shortcuts}
       </div>

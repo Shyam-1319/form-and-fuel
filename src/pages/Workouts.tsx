@@ -5,7 +5,19 @@ import {
   PlanWorkout,
   WorkoutLogger as SessionEditor,
 } from "../components/WorkoutLogger";
-import { Plus, Upload, ArrowUp, ArrowDown, Copy, Trash2 } from "lucide-react";
+import {
+  Plus,
+  Upload,
+  ArrowUp,
+  ArrowDown,
+  Copy,
+  Trash2,
+  Dumbbell,
+  CalendarCheck,
+  History,
+  ChartSpline,
+} from "lucide-react";
+import "../workouts.css";
 import { useData, useEntries } from "../lib/store";
 import {
   dayInZone,
@@ -34,6 +46,12 @@ import {
   Empty,
   fmt,
 } from "../components/ui";
+const views = [
+  ["plans", "Workout", Dumbbell],
+  ["sessions", "Completed sessions", CalendarCheck],
+  ["history", "Exercise history", History],
+  ["progress", "Exercise progress", ChartSpline],
+] as const;
 export function Workouts() {
   const { settings, save, remove, hasMore, loadMore } = useData();
   const plans = useEntries("plan"),
@@ -51,6 +69,7 @@ export function Workouts() {
   const today = dayInZone(new Date(), settings.timezone);
   const history = sessions.filter(
     (s) =>
+      tab !== "history" ||
       !exercise ||
       s.data.exercises.some((e) =>
         e.name.toLowerCase().includes(exercise.toLowerCase()),
@@ -101,240 +120,242 @@ export function Workouts() {
       },
     });
   return (
-    <>
-      <Heading
-        eyebrow="TRAINING"
-        title="Workouts"
-        action={
-          <div className="split">
+    <div className="fuel-surface training">
+      <div className="training-content">
+        <Heading
+          eyebrow={new Date(today + "T12:00:00").toLocaleDateString(undefined, {
+            weekday: "long",
+            month: "long",
+            day: "numeric",
+          })}
+          title="Workouts"
+          action={
+            <div className="split">
+              <button
+                className="button secondary"
+                onClick={() => setImporting(true)}
+              >
+                <Upload size={17} /> Import plan
+              </button>
+              <button className="button" onClick={() => start()}>
+                <Plus size={17} /> Log session
+              </button>
+            </div>
+          }
+        />
+        <div className="training-views" role="group" aria-label="Workout views">
+          {views.map(([id, label, Icon]) => (
             <button
-              className="button secondary"
-              onClick={() => setImporting(true)}
+              key={id}
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
             >
-              <Upload size={17} /> Import plan
+              <Icon size={17} />
+              {label}
             </button>
-            <button className="button" onClick={() => start()}>
-              <Plus size={17} /> Log session
-            </button>
-          </div>
-        }
-      />
-      <div className="toolbar">
-        <div className="segmented">
-          <button
-            className={tab === "plans" ? "selected" : ""}
-            onClick={() => setTab("plans")}
-          >
-            Workout
-          </button>
-          <button
-            className={tab === "sessions" ? "selected" : ""}
-            onClick={() => setTab("sessions")}
-          >
-            Completed sessions
-          </button>
-          <button
-            className={tab === "history" ? "selected" : ""}
-            onClick={() => setTab("history")}
-          >
-            Exercise history
-          </button>
-          <button
-            className={tab === "progress" ? "selected" : ""}
-            onClick={() => setTab("progress")}
-          >
-            Exercise progress
-          </button>
-        </div>
-      </div>
-      {tab === "progress" ? (
-        <ExerciseProgress />
-      ) : tab === "plans" ? (
-        <>
-          <div className="workout-plans">
-            <PlanWorkout
-              plans={plans}
-              onEdit={(p) =>
-                setPlan({ id: p.id, data: structuredClone(p.data) })
-              }
-              onDelete={remove}
-              onUpdatePlan={async (entry, data) => {
-                await save(
-                  "plan",
-                  entry.date,
-                  planSchema.parse(data),
-                  entry.id,
-                );
-              }}
-              onSave={async (date, data) => {
-                await save("session", date, sessionSchema.parse(data));
-              }}
-            />
-            <button
-              className="button secondary"
-              onClick={() =>
-                setPlan({
-                  data: {
-                    title: "My training plan",
-                    notes: "",
-                    days: [
-                      {
-                        week: "1",
-                        day: "Day A",
-                        notes: "",
-                        exercises: [emptyExercise()],
-                      },
-                    ],
-                    sourceNotes: [],
-                    warnings: [],
-                  },
-                })
-              }
-            >
-              <Plus size={17} /> New plan
-            </button>
-          </div>
-          {hasMore("plan") && (
-            <Action onClick={() => loadMore("plan")}>Load earlier plans</Action>
-          )}
-        </>
-      ) : (
-        <>
-          {tab === "history" && (
-            <Card>
-              <Field label="Find an exercise">
-                <input
-                  placeholder="e.g. Goblet squat"
-                  value={exercise}
-                  onChange={(e) => setExercise(e.target.value)}
-                />
-              </Field>
-              <p>
-                Heaviest recorded external load:{" "}
-                <strong>
-                  {best.length
-                    ? `${fmt(Math.max(...best), 1)} kg`
-                    : "Not recorded"}
-                </strong>
-              </p>
-              <p className="small muted">
-                Personal best means maximum external load in a non-skipped
-                strength set with at least one completed rep. It is not an
-                estimated one-rep max. Search one exercise for a meaningful
-                comparison.
-              </p>
-            </Card>
-          )}
-          {history.map((s) => (
-            <Card key={s.id}>
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow">{s.date}</p>
-                  <h2>{s.data.title}</h2>
-                </div>
-                <span className="pill">
-                  {s.data.exercises.some(
-                    (e) =>
-                      !e.skipped &&
-                      e.sets.some((t) => !t.skipped && t.plates != null),
-                  ) && volume(s.data) === 0
-                    ? "Plates logged"
-                    : `${fmt(volume(s.data))} kg·reps`}
-                </span>
-              </div>
-              {s.data.notes && (
-                <div className="saved-diary">
-                  <strong>Workout diary</strong>
-                  <p className="diary-text">{s.data.notes}</p>
-                </div>
-              )}
-              <div className="table-wrap">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Exercise</th>
-                      <th>Planned</th>
-                      <th>Completed</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.data.exercises.map((e, i) => (
-                      <tr key={i}>
-                        <td>
-                          {e.name}
-                          {e.notes && (
-                            <p className="diary-text muted">{e.notes}</p>
-                          )}
-                        </td>
-                        <td>
-                          {s.data.planned[i]
-                            ? `${s.data.planned[i].sets} × ${s.data.planned[i].reps} · ${s.data.planned[i].load}`
-                            : "Unplanned"}
-                        </td>
-                        <td>
-                          {e.skipped
-                            ? "Skipped"
-                            : e.sets
-                                .map((t) =>
-                                  t.skipped
-                                    ? "Skipped"
-                                    : `${t.reps ?? "—"} reps · ${loadLabel(t, settings.units === "imperial")}${t.seconds != null ? ` · ${t.seconds} s` : ""}${t.metres != null ? ` · ${t.metres} m` : ""}`,
-                                )
-                                .join(" / ")}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {s.data.activityId && (
-                <p className="small muted">
-                  Linked wearable activity:{" "}
-                  {activities.find((a) => a.id === s.data.activityId)?.data
-                    .name || "Previously linked activity"}{" "}
-                  · counted once in combined session counts.
-                </p>
-              )}
-              <div className="split">
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    setSession({
-                      id: s.id,
-                      date: s.date,
-                      data: structuredClone(s.data),
-                    })
-                  }
-                >
-                  Edit actual session
-                </button>
-                <Action
-                  className="text-button danger-text"
-                  onClick={async () => {
-                    if (confirm("Delete this workout session?"))
-                      await remove(s.id);
-                  }}
-                >
-                  Delete
-                </Action>
-              </div>
-            </Card>
           ))}
-          {!history.length && (
-            <Empty>No completed sessions recorded yet.</Empty>
-          )}
-          {hasMore("session") && (
-            <Action onClick={() => loadMore("session")}>
-              Load earlier sessions
-            </Action>
-          )}
-          <p className="small muted">
-            Volume sums external kg × completed reps for strength exercises
-            only. Plate counts, cardio, bodyweight movements and skipped sets
-            are excluded.
-          </p>
-        </>
-      )}
+        </div>
+        {tab === "progress" ? (
+          <ExerciseProgress />
+        ) : tab === "plans" ? (
+          <>
+            <div className="workout-plans">
+              {!plans.length && (
+                <Card className="training-empty">
+                  <Dumbbell size={28} />
+                  <h2>Start your first workout</h2>
+                  <p>
+                    Import a spreadsheet, create a plan below, or log a session
+                    without a plan.
+                  </p>
+                </Card>
+              )}
+              <PlanWorkout
+                plans={plans}
+                onEdit={(p) =>
+                  setPlan({ id: p.id, data: structuredClone(p.data) })
+                }
+                onDelete={remove}
+                onUpdatePlan={async (entry, data) => {
+                  await save(
+                    "plan",
+                    entry.date,
+                    planSchema.parse(data),
+                    entry.id,
+                  );
+                }}
+                onSave={async (date, data) => {
+                  await save("session", date, sessionSchema.parse(data));
+                }}
+              />
+              <button
+                className="button secondary"
+                onClick={() =>
+                  setPlan({
+                    data: {
+                      title: "My training plan",
+                      notes: "",
+                      days: [
+                        {
+                          week: "1",
+                          day: "Day A",
+                          notes: "",
+                          exercises: [emptyExercise()],
+                        },
+                      ],
+                      sourceNotes: [],
+                      warnings: [],
+                    },
+                  })
+                }
+              >
+                <Plus size={17} /> New plan
+              </button>
+            </div>
+            {hasMore("plan") && (
+              <Action onClick={() => loadMore("plan")}>
+                Load earlier plans
+              </Action>
+            )}
+          </>
+        ) : (
+          <>
+            {tab === "history" && (
+              <Card>
+                <Field label="Find an exercise">
+                  <input
+                    placeholder="e.g. Goblet squat"
+                    value={exercise}
+                    onChange={(e) => setExercise(e.target.value)}
+                  />
+                </Field>
+                <p>
+                  Heaviest recorded external load:{" "}
+                  <strong>
+                    {best.length
+                      ? `${fmt(Math.max(...best), 1)} kg`
+                      : "Not recorded"}
+                  </strong>
+                </p>
+                <p className="small muted">
+                  Personal best means maximum external load in a non-skipped
+                  strength set with at least one completed rep. It is not an
+                  estimated one-rep max. Search one exercise for a meaningful
+                  comparison.
+                </p>
+              </Card>
+            )}
+            {history.map((s) => (
+              <Card key={s.id}>
+                <div className="section-heading">
+                  <div>
+                    <p className="eyebrow">{s.date}</p>
+                    <h2>{s.data.title}</h2>
+                  </div>
+                  <span className="pill">
+                    {s.data.exercises.some(
+                      (e) =>
+                        !e.skipped &&
+                        e.sets.some((t) => !t.skipped && t.plates != null),
+                    ) && volume(s.data) === 0
+                      ? "Plates logged"
+                      : `${fmt(volume(s.data))} kg·reps`}
+                  </span>
+                </div>
+                {s.data.notes && (
+                  <div className="saved-diary">
+                    <strong>Workout diary</strong>
+                    <p className="diary-text">{s.data.notes}</p>
+                  </div>
+                )}
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Exercise</th>
+                        <th>Planned</th>
+                        <th>Completed</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {s.data.exercises.map((e, i) => (
+                        <tr key={i}>
+                          <td>
+                            {e.name}
+                            {e.notes && (
+                              <p className="diary-text muted">{e.notes}</p>
+                            )}
+                          </td>
+                          <td>
+                            {s.data.planned[i]
+                              ? `${s.data.planned[i].sets} × ${s.data.planned[i].reps} · ${s.data.planned[i].load}`
+                              : "Unplanned"}
+                          </td>
+                          <td>
+                            {e.skipped
+                              ? "Skipped"
+                              : e.sets
+                                  .map((t) =>
+                                    t.skipped
+                                      ? "Skipped"
+                                      : `${t.reps ?? "—"} reps · ${loadLabel(t, settings.units === "imperial")}${t.seconds != null ? ` · ${t.seconds} s` : ""}${t.metres != null ? ` · ${t.metres} m` : ""}`,
+                                  )
+                                  .join(" / ")}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {s.data.activityId && (
+                  <p className="small muted">
+                    Linked wearable activity:{" "}
+                    {activities.find((a) => a.id === s.data.activityId)?.data
+                      .name || "Previously linked activity"}{" "}
+                    · counted once in combined session counts.
+                  </p>
+                )}
+                <div className="split">
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      setSession({
+                        id: s.id,
+                        date: s.date,
+                        data: structuredClone(s.data),
+                      })
+                    }
+                  >
+                    Edit actual session
+                  </button>
+                  <Action
+                    className="text-button danger-text"
+                    onClick={async () => {
+                      if (confirm("Delete this workout session?"))
+                        await remove(s.id);
+                    }}
+                  >
+                    Delete
+                  </Action>
+                </div>
+              </Card>
+            ))}
+            {!history.length && (
+              <Empty>No completed sessions recorded yet.</Empty>
+            )}
+            {hasMore("session") && (
+              <Action onClick={() => loadMore("session")}>
+                Load earlier sessions
+              </Action>
+            )}
+            <p className="small muted">
+              Volume sums external kg × completed reps for strength exercises
+              only. Plate counts, cardio, bodyweight movements and skipped sets
+              are excluded.
+            </p>
+          </>
+        )}
+      </div>
       {plan && (
         <PlanEditor
           initial={plan.data}
@@ -367,7 +388,7 @@ export function Workouts() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }
 function PlanEditor({

@@ -494,6 +494,9 @@ export function Home() {
                     ? delta(value, reference, " pts") + " vs 14-day normal"
                     : "No comparison yet"}
                 </span>
+                <Link className="home-trends" to="#health">
+                  Health trends <ArrowDown size={13} />
+                </Link>
               </div>
               <Gauge value={value} avg={reference?.avg} />
             </div>

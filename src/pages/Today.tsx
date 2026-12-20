@@ -1,8 +1,11 @@
-import { Link } from "react-router-dom";
-import { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { useEffect, useState, useRef } from "react";
+import { Health, healthViews, type HealthEdit } from "./Health";
 import {
   ArrowUpRight,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Footprints,
   HeartPulse,
   Scale,
@@ -47,7 +50,19 @@ export function DailyLog({
   const [historyMetric, setHistoryMetric] = useState<HistoryMetric | null>(
     null,
   );
-  const [weight, setWeight] = useState(false);
+  const [edit, setEdit] = useState<HealthEdit | null>(null);
+  const { hash, key, search } = useLocation();
+  const view = healthViews.find(([id]) => hash === "#" + id)?.[0];
+  const vitals = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!view) return;
+    const frame = requestAnimationFrame(() => {
+      vitals.current?.scrollIntoView({ block: "start" });
+      if (!document.activeElement?.closest("#health-panel"))
+        vitals.current?.querySelector("a")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [view, key]);
   const lastWeight = useEntries("weight").find((e) => e.date <= today);
   const metric = settings.units === "metric";
   const points = Array.from({ length: 7 }, (_, i) => {
@@ -99,11 +114,19 @@ export function DailyLog({
           Back to top <ArrowUp size={15} />
         </button>
       </header>
-      <div className="home-vitals ov-card">
+      <div className="home-vitals ov-card" ref={vitals}>
         <div>
-          <Link to={base + "/health"}>
-            Health &amp; recovery <ArrowUpRight size={15} />
-          </Link>
+          <h3>
+            <Link
+              replace
+              to={{ search, hash: view ? "" : "#health" }}
+              aria-expanded={!!view}
+              aria-controls="health-panel"
+            >
+              Health &amp; recovery{" "}
+              {view ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            </Link>
+          </h3>
           <small>Wearable · {latest?.date || "No reading"}</small>
         </div>
         <div>
@@ -131,9 +154,15 @@ export function DailyLog({
             <small>{metric ? "kg" : "lb"}</small>
           </strong>
         </div>
-        <button className="home-weight" onClick={() => setWeight(true)}>
+        <button
+          className="home-weight"
+          onClick={() => setEdit({ kind: "weight" })}
+        >
           Log weight <ChevronRight size={15} />
         </button>
+      </div>
+      <div id="health-panel" hidden={!view}>
+        {view && <Health view={view} onEdit={setEdit} />}
       </div>
       <div className="home-details">
         <section className="ov-card home-week">
@@ -238,7 +267,7 @@ export function DailyLog({
         </section>
         <BodyMap />
       </div>
-      {weight && <LogEditor kind="weight" onClose={() => setWeight(false)} />}
+      {edit && <LogEditor {...edit} onClose={() => setEdit(null)} />}
       {historyMetric && (
         <MetricHistory
           metric={historyMetric}

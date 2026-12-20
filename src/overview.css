@@ -422,7 +422,7 @@
   font-weight: 540;
   opacity: 0.75;
 }
-.ov-score > div > span:last-child {
+.ov-score > div > b + span {
   display: block;
   margin-top: 6px;
   font-size: 12px;
@@ -963,7 +963,7 @@
   .ov-pills button {
     padding: 9px;
   }
-  .ov-score > div > span:last-child {
+  .ov-score > div > b + span {
     font-size: 10px;
   }
   .ov-team .ov-chip {

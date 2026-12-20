@@ -275,6 +275,7 @@ export function WorkoutLogger({
       sets: exercise.sets.map((s) => ({ ...s, kg: null, plates: null })),
     });
   }
+  const setCount = data.exercises.reduce((n, e) => n + e.sets.length, 0);
   const content = finished ? (
     <Card className="workout-finished">
       <Check size={28} />
@@ -294,325 +295,333 @@ export function WorkoutLogger({
     <>
       <div className="workout-day-heading">
         <div>
-          <p className="eyebrow">YOUR WORKOUT</p>
+          <p className="eyebrow">
+            {data.exercises.length}{" "}
+            {data.exercises.length === 1 ? "exercise" : "exercises"} ·{" "}
+            {setCount} {setCount === 1 ? "set" : "sets"}
+          </p>
           <h2>{data.title}</h2>
         </div>
-        <span className="muted">{date}</span>
+        {(!inline || date !== dayInZone(new Date(), settings.timezone)) && (
+          <span className="muted">{date}</span>
+        )}
       </div>
-      {data.exercises.map((exercise, index) => {
-        const plates = exercise.loadMode === "plates";
-        const noteOpen = openNotes.includes(index);
-        const planned = data.planned[index];
-        const video = safeVideoUrl(planned?.videoUrl);
-        const previous = previousExercise(
-          sessions,
-          exercise.name,
-          exercise.mode,
-          date,
-          editingId,
-        );
-        return (
-          <section
-            className={`card workout-exercise${exercise.skipped ? " is-skipped" : ""}`}
-            key={index}
-            aria-label={exercise.name}
-          >
-            <div className="workout-exercise-heading">
-              <span className="workout-number">{index + 1}</span>
-              <h3>{exercise.name}</h3>
-              {video ? (
-                <a
-                  className="workout-play"
-                  href={video}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Watch ${exercise.name} demonstration`}
-                  title="Watch demonstration"
-                >
-                  <Play size={19} fill="currentColor" />
-                </a>
-              ) : (
-                <button
-                  className="workout-play"
-                  disabled
-                  aria-label={`No demonstration link for ${exercise.name}`}
-                  title="No demonstration link. Re-import your workbook to include its links."
-                >
-                  <Play size={19} />
-                </button>
-              )}
-            </div>
-            <div className="workout-load-row">
-              {planned?.reps && (
-                <span className="workout-target">{planned.reps} reps</span>
-              )}
-              <div
-                className="segmented load-mode"
-                role="group"
-                aria-label={exercise.name + " load type"}
-              >
-                <button
-                  aria-pressed={!plates}
-                  className={!plates ? "selected" : ""}
-                  onClick={() => changeLoadMode(index, "weight")}
-                >
-                  Weight
-                </button>
-                <button
-                  aria-pressed={plates}
-                  className={plates ? "selected" : ""}
-                  onClick={() => changeLoadMode(index, "plates")}
-                >
-                  Plates
-                </button>
-              </div>
-            </div>
-            {plates && (
-              <p className="plate-hint">
-                Enter the total plate count for each set.
-              </p>
-            )}
-            <table className="workout-set-table">
-              <thead>
-                <tr>
-                  <th scope="col">Set</th>
-                  <th scope="col">Previous</th>
-                  <th scope="col">
-                    {plates ? (
-                      "Plates"
-                    ) : (
-                      <>
-                        Weight <small>({unit})</small>
-                      </>
-                    )}
-                  </th>
-                  <th scope="col">Reps</th>
-                </tr>
-              </thead>
-              <tbody>
-                {exercise.sets.map((set, j) => {
-                  const prior = previous?.sets[j];
-                  return (
-                    <tr key={j} className={set.skipped ? "is-skipped" : ""}>
-                      <th scope="row">{j + 1}</th>
-                      <td className="workout-previous">
-                        {prior &&
-                        !prior.skipped &&
-                        (prior.kg !== null ||
-                          prior.plates != null ||
-                          prior.reps !== null)
-                          ? `${loadLabel(prior, imperial)} × ${prior.reps ?? "—"}`
-                          : "—"}
-                      </td>
-                      <td>
-                        <input
-                          aria-label={`${exercise.name} set ${j + 1} ${plates ? "plates" : "weight (" + unit + ")"}`}
-                          type="number"
-                          inputMode={plates ? "numeric" : "decimal"}
-                          min="0"
-                          step={plates ? "1" : "any"}
-                          placeholder="—"
-                          disabled={exercise.skipped || set.skipped}
-                          value={
-                            plates
-                              ? (set.plates ?? "")
-                              : set.kg === null
-                                ? ""
-                                : displayWeight(set.kg)
-                          }
-                          onChange={(e) =>
-                            updateSet(
-                              index,
-                              j,
-                              plates
-                                ? {
-                                    plates:
-                                      e.target.value === ""
-                                        ? null
-                                        : Number(e.target.value),
-                                    kg: null,
-                                  }
-                                : {
-                                    kg:
-                                      e.target.value === ""
-                                        ? null
-                                        : imperial
-                                          ? lbToKg(Number(e.target.value))
-                                          : Number(e.target.value),
-                                  },
-                            )
-                          }
-                        />
-                      </td>
-                      <td>
-                        <input
-                          aria-label={`${exercise.name} set ${j + 1} reps`}
-                          type="number"
-                          inputMode="numeric"
-                          min="0"
-                          step="1"
-                          placeholder="—"
-                          disabled={exercise.skipped || set.skipped}
-                          value={set.reps ?? ""}
-                          onChange={(e) =>
-                            updateSet(index, j, {
-                              reps:
-                                e.target.value === ""
-                                  ? null
-                                  : Number(e.target.value),
-                            })
-                          }
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <div className="set-actions">
-              <button
-                className="workout-add-set"
-                disabled={exercise.sets.length >= 100}
-                onClick={() =>
-                  updateExercise(index, {
-                    sets: [...exercise.sets, emptySet()],
-                  })
-                }
-              >
-                <Plus size={15} /> Add set
-              </button>
-              <button
-                className="workout-add-set note-toggle"
-                aria-expanded={noteOpen}
-                onClick={() =>
-                  setOpenNotes((notes) =>
-                    noteOpen
-                      ? notes.filter((n) => n !== index)
-                      : [...notes, index],
-                  )
-                }
-              >
-                <NotebookPen size={15} />
-                {noteOpen
-                  ? "Hide note"
-                  : exercise.notes
-                    ? "Edit note"
-                    : previous?.notes
-                      ? "Notes"
-                      : "Add note"}
-              </button>
-            </div>
-            {noteOpen && (
-              <div className="exercise-notes">
-                {previous?.notes && (
-                  <p className="diary-text muted">
-                    Last time · {previous.notes}
-                  </p>
-                )}
-                <Field label={exercise.name + " notes"}>
-                  <textarea
-                    rows={2}
-                    maxLength={2000}
-                    placeholder="Setup, technique or how this felt…"
-                    value={exercise.notes ?? ""}
-                    onChange={(e) =>
-                      updateExercise(index, { notes: e.target.value })
-                    }
-                  />
-                </Field>
-              </div>
-            )}
-            <details className="workout-options">
-              <summary>Exercise options</summary>
-              {planned?.instructions && <p>{planned.instructions}</p>}
-              {planned?.alternatives && (
-                <p className="muted">Alternatives: {planned.alternatives}</p>
-              )}
-              <div className="form-grid">
-                <Field label="Exercise name">
-                  <input
-                    value={exercise.name}
-                    onChange={(e) =>
-                      updateExercise(index, { name: e.target.value })
-                    }
-                  />
-                </Field>
-                <Field label="Exercise type">
-                  <select
-                    value={exercise.mode}
-                    onChange={(e) =>
-                      updateExercise(index, {
-                        mode: e.target.value as typeof exercise.mode,
-                      })
-                    }
+      <div className="workout-grid">
+        {data.exercises.map((exercise, index) => {
+          const plates = exercise.loadMode === "plates";
+          const noteOpen = openNotes.includes(index);
+          const planned = data.planned[index];
+          const video = safeVideoUrl(planned?.videoUrl);
+          const previous = previousExercise(
+            sessions,
+            exercise.name,
+            exercise.mode,
+            date,
+            editingId,
+          );
+          return (
+            <section
+              className={`card workout-exercise${exercise.skipped ? " is-skipped" : ""}`}
+              key={index}
+              aria-label={exercise.name}
+            >
+              <div className="workout-exercise-heading">
+                <span className="workout-number">{index + 1}</span>
+                <h3>{exercise.name}</h3>
+                {video ? (
+                  <a
+                    className="workout-play"
+                    href={video}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Watch ${exercise.name} demonstration`}
+                    title="Watch demonstration"
                   >
-                    {["strength", "bodyweight", "cardio", "other"].map(
-                      (mode) => (
-                        <option key={mode}>{mode}</option>
-                      ),
-                    )}
-                  </select>
-                </Field>
+                    <Play size={19} fill="currentColor" />
+                  </a>
+                ) : (
+                  <button
+                    className="workout-play"
+                    disabled
+                    aria-label={`No demonstration link for ${exercise.name}`}
+                    title="No demonstration link. Re-import your workbook to include its links."
+                  >
+                    <Play size={19} />
+                  </button>
+                )}
               </div>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={exercise.skipped}
-                  onChange={(e) =>
-                    updateExercise(index, { skipped: e.target.checked })
-                  }
-                />{" "}
-                Skip exercise
-              </label>
-              {exercise.sets.map((set, j) => (
-                <div className="workout-extra-set" key={j}>
-                  <strong>Set {j + 1}</strong>
-                  <div className="form-grid">
-                    {(["seconds", "metres", "effort", "rest"] as const).map(
-                      (key) => (
-                        <Field
-                          key={key}
-                          label={key === "effort" ? "RPE / RIR" : key}
-                        >
+              <div className="workout-load-row">
+                {planned?.reps && (
+                  <span className="workout-target">{planned.reps} reps</span>
+                )}
+                <div
+                  className="segmented load-mode"
+                  role="group"
+                  aria-label={exercise.name + " load type"}
+                >
+                  <button
+                    aria-pressed={!plates}
+                    className={!plates ? "selected" : ""}
+                    onClick={() => changeLoadMode(index, "weight")}
+                  >
+                    Weight
+                  </button>
+                  <button
+                    aria-pressed={plates}
+                    className={plates ? "selected" : ""}
+                    onClick={() => changeLoadMode(index, "plates")}
+                  >
+                    Plates
+                  </button>
+                </div>
+              </div>
+              {plates && (
+                <p className="plate-hint">
+                  Enter the total plate count for each set.
+                </p>
+              )}
+              <table className="workout-set-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Set</th>
+                    <th scope="col">Previous</th>
+                    <th scope="col">
+                      {plates ? (
+                        "Plates"
+                      ) : (
+                        <>
+                          Weight <small>({unit})</small>
+                        </>
+                      )}
+                    </th>
+                    <th scope="col">Reps</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {exercise.sets.map((set, j) => {
+                    const prior = previous?.sets[j];
+                    return (
+                      <tr key={j} className={set.skipped ? "is-skipped" : ""}>
+                        <th scope="row">{j + 1}</th>
+                        <td className="workout-previous">
+                          {prior &&
+                          !prior.skipped &&
+                          (prior.kg !== null ||
+                            prior.plates != null ||
+                            prior.reps !== null)
+                            ? `${loadLabel(prior, imperial)} × ${prior.reps ?? "—"}`
+                            : "—"}
+                        </td>
+                        <td>
                           <input
-                            type={
-                              key === "seconds" || key === "metres"
-                                ? "number"
-                                : "text"
-                            }
+                            aria-label={`${exercise.name} set ${j + 1} ${plates ? "plates" : "weight (" + unit + ")"}`}
+                            type="number"
+                            inputMode={plates ? "numeric" : "decimal"}
                             min="0"
-                            value={set[key] ?? ""}
+                            step={plates ? "1" : "any"}
+                            placeholder="—"
+                            disabled={exercise.skipped || set.skipped}
+                            value={
+                              plates
+                                ? (set.plates ?? "")
+                                : set.kg === null
+                                  ? ""
+                                  : displayWeight(set.kg)
+                            }
+                            onChange={(e) =>
+                              updateSet(
+                                index,
+                                j,
+                                plates
+                                  ? {
+                                      plates:
+                                        e.target.value === ""
+                                          ? null
+                                          : Number(e.target.value),
+                                      kg: null,
+                                    }
+                                  : {
+                                      kg:
+                                        e.target.value === ""
+                                          ? null
+                                          : imperial
+                                            ? lbToKg(Number(e.target.value))
+                                            : Number(e.target.value),
+                                    },
+                              )
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            aria-label={`${exercise.name} set ${j + 1} reps`}
+                            type="number"
+                            inputMode="numeric"
+                            min="0"
+                            step="1"
+                            placeholder="—"
+                            disabled={exercise.skipped || set.skipped}
+                            value={set.reps ?? ""}
                             onChange={(e) =>
                               updateSet(index, j, {
-                                [key]:
-                                  key === "seconds" || key === "metres"
-                                    ? e.target.value === ""
-                                      ? null
-                                      : Number(e.target.value)
-                                    : e.target.value,
+                                reps:
+                                  e.target.value === ""
+                                    ? null
+                                    : Number(e.target.value),
                               })
                             }
                           />
-                        </Field>
-                      ),
-                    )}
-                  </div>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={set.skipped}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <div className="set-actions">
+                <button
+                  className="workout-add-set"
+                  disabled={exercise.sets.length >= 100}
+                  onClick={() =>
+                    updateExercise(index, {
+                      sets: [...exercise.sets, emptySet()],
+                    })
+                  }
+                >
+                  <Plus size={15} /> Add set
+                </button>
+                <button
+                  className="workout-add-set note-toggle"
+                  aria-expanded={noteOpen}
+                  onClick={() =>
+                    setOpenNotes((notes) =>
+                      noteOpen
+                        ? notes.filter((n) => n !== index)
+                        : [...notes, index],
+                    )
+                  }
+                >
+                  <NotebookPen size={15} />
+                  {noteOpen
+                    ? "Hide note"
+                    : exercise.notes
+                      ? "Edit note"
+                      : previous?.notes
+                        ? "Notes"
+                        : "Add note"}
+                </button>
+              </div>
+              {noteOpen && (
+                <div className="exercise-notes">
+                  {previous?.notes && (
+                    <p className="diary-text muted">
+                      Last time · {previous.notes}
+                    </p>
+                  )}
+                  <Field label={exercise.name + " notes"}>
+                    <textarea
+                      rows={2}
+                      maxLength={2000}
+                      placeholder="Setup, technique or how this felt…"
+                      value={exercise.notes ?? ""}
                       onChange={(e) =>
-                        updateSet(index, j, { skipped: e.target.checked })
+                        updateExercise(index, { notes: e.target.value })
                       }
-                    />{" "}
-                    Skip set
-                  </label>
+                    />
+                  </Field>
                 </div>
-              ))}
-            </details>
-          </section>
-        );
-      })}
+              )}
+              <details className="workout-options">
+                <summary>Exercise options</summary>
+                {planned?.instructions && <p>{planned.instructions}</p>}
+                {planned?.alternatives && (
+                  <p className="muted">Alternatives: {planned.alternatives}</p>
+                )}
+                <div className="form-grid">
+                  <Field label="Exercise name">
+                    <input
+                      value={exercise.name}
+                      onChange={(e) =>
+                        updateExercise(index, { name: e.target.value })
+                      }
+                    />
+                  </Field>
+                  <Field label="Exercise type">
+                    <select
+                      value={exercise.mode}
+                      onChange={(e) =>
+                        updateExercise(index, {
+                          mode: e.target.value as typeof exercise.mode,
+                        })
+                      }
+                    >
+                      {["strength", "bodyweight", "cardio", "other"].map(
+                        (mode) => (
+                          <option key={mode}>{mode}</option>
+                        ),
+                      )}
+                    </select>
+                  </Field>
+                </div>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={exercise.skipped}
+                    onChange={(e) =>
+                      updateExercise(index, { skipped: e.target.checked })
+                    }
+                  />{" "}
+                  Skip exercise
+                </label>
+                {exercise.sets.map((set, j) => (
+                  <div className="workout-extra-set" key={j}>
+                    <strong>Set {j + 1}</strong>
+                    <div className="form-grid">
+                      {(["seconds", "metres", "effort", "rest"] as const).map(
+                        (key) => (
+                          <Field
+                            key={key}
+                            label={key === "effort" ? "RPE / RIR" : key}
+                          >
+                            <input
+                              type={
+                                key === "seconds" || key === "metres"
+                                  ? "number"
+                                  : "text"
+                              }
+                              min="0"
+                              value={set[key] ?? ""}
+                              onChange={(e) =>
+                                updateSet(index, j, {
+                                  [key]:
+                                    key === "seconds" || key === "metres"
+                                      ? e.target.value === ""
+                                        ? null
+                                        : Number(e.target.value)
+                                      : e.target.value,
+                                })
+                              }
+                            />
+                          </Field>
+                        ),
+                      )}
+                    </div>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={set.skipped}
+                        onChange={(e) =>
+                          updateSet(index, j, { skipped: e.target.checked })
+                        }
+                      />{" "}
+                      Skip set
+                    </label>
+                  </div>
+                ))}
+              </details>
+            </section>
+          );
+        })}
+      </div>
       <button
         className="text-button"
         onClick={() =>
