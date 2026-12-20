@@ -19,6 +19,7 @@ export async function exportData(env: Env, userId: string) {
     exportedAt: now,
     units: {
       weight: "kg",
+      plates: "count per set",
       length: "cm",
       distance: "metres",
       duration: "seconds",

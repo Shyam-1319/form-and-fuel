@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   previousExercise,
+  loadLabel,
   emptySet,
   addWorkbookVideos,
   exerciseProgress,
@@ -45,7 +46,34 @@ it("keeps bodyweight and strength separate and preserves unknown weight", () => 
     exerciseProgress([body, strength], "test exercise", "strength")[0],
   ).toMatchObject({ topKg: 0, volume: 0 });
 });
-import { type Entry, emptyExercise, type Plan } from "../src/lib/domain";
+import {
+  type Entry,
+  emptyExercise,
+  type Plan,
+  sessionSchema,
+  volume,
+} from "../src/lib/domain";
+it("keeps plate counts independent of weight, with old workouts still readable", () => {
+  const session = entry("plates", "2026-12-01", 25);
+  expect(volume(sessionSchema.parse(session.data))).toBe(200);
+  const ex = session.data.exercises[0];
+  ex.loadMode = "plates";
+  ex.sets = [
+    { ...emptySet(), kg: null, plates: 4, reps: 12 },
+    { ...emptySet(), plates: 9, reps: 5, skipped: true },
+  ];
+  expect(volume(sessionSchema.parse(session.data))).toBe(0);
+  expect(loadLabel(ex.sets[0], true)).toBe("4 plates");
+  expect(loadLabel({ ...ex.sets[0], plates: 1 }, false)).toBe("1 plate");
+  expect(
+    exerciseProgress([session], "test exercise", "strength")[0],
+  ).toMatchObject({ topPlates: 4, plateReps: 12, volume: null, topKg: null });
+  ex.sets[0].plates = 2.25;
+  expect(sessionSchema.safeParse(session.data).success).toBe(false);
+  ex.sets[0].plates = 4;
+  ex.sets[0].kg = 10;
+  expect(sessionSchema.safeParse(session.data).success).toBe(false);
+});
 it("adds only unambiguous missing workbook links without changing plan values", () => {
   const original: Plan = {
     title: "Plan",

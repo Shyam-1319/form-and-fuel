@@ -160,6 +160,7 @@ export const planSchema = z.object({
 const actualSet = z.object({
   reps: positive.nullable(),
   kg: positive.nullable(),
+  plates: z.number().int().min(0).max(100000).nullable().optional(),
   seconds: positive.nullable(),
   metres: positive.nullable(),
   effort: z.string().max(40),
@@ -173,12 +174,22 @@ export const sessionSchema = z.object({
   planned: z.array(exerciseSchema).max(100).default([]),
   exercises: z
     .array(
-      z.object({
-        name: z.string().min(1).max(160),
-        mode: z.enum(["strength", "bodyweight", "cardio", "other"]),
-        sets: z.array(actualSet).max(100),
-        skipped: z.boolean().default(false),
-      }),
+      z
+        .object({
+          name: z.string().min(1).max(160),
+          mode: z.enum(["strength", "bodyweight", "cardio", "other"]),
+          loadMode: z.enum(["weight", "plates"]).optional(),
+          notes: text.optional(),
+          sets: z.array(actualSet).max(100),
+          skipped: z.boolean().default(false),
+        })
+        .refine(
+          (e) =>
+            e.sets.every((s) =>
+              e.loadMode === "plates" ? s.kg === null : s.plates == null,
+            ),
+          "Use either weight or plate count for each exercise.",
+        ),
     )
     .max(100),
   activityId: z.string().max(100).nullable().default(null),

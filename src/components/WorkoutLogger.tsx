@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Play, Check, Plus } from "lucide-react";
+import { Play, Check, Plus, NotebookPen } from "lucide-react";
 import { useData, useEntries } from "../lib/store";
 import {
   dayInZone,
@@ -12,12 +12,13 @@ import {
 } from "../lib/domain";
 import {
   emptySet,
+  loadLabel,
   previousExercise,
   sessionFromPlan,
   addWorkbookVideos,
 } from "../lib/workouts";
 import { readWorkbook, suggestMapping, mapWorkbook } from "../lib/importer";
-import { Action, Card, Field, Modal, fmt } from "./ui";
+import { Action, Card, Field, Modal } from "./ui";
 
 export function PlanWorkout({
   plans,
@@ -47,7 +48,7 @@ export function PlanWorkout({
   function change(action: () => void) {
     if (
       dirty &&
-      !confirm("Discard the sets you have entered for this workout?")
+      !confirm("Discard the sets and notes you entered for this workout?")
     )
       return;
     setDirty(false);
@@ -207,11 +208,27 @@ export function WorkoutLogger({
   onClose: () => void;
   onSave: (date: string, data: Workout) => Promise<void>;
 }) {
-  const [data, setData] = useState(initial);
-  const [date, setDate] = useState(initialDate);
-  const [finished, setFinished] = useState(false);
   const sessions = useEntries("session"),
     activities = useEntries("activity");
+  const [date, setDate] = useState(initialDate);
+  const [finished, setFinished] = useState(false);
+  const [openNotes, setOpenNotes] = useState<number[]>([]);
+  function freshSession(): Workout {
+    if (editingId) return initial;
+    return {
+      ...initial,
+      exercises: initial.exercises.map((exercise) => {
+        const last = previousExercise(
+          sessions,
+          exercise.name,
+          exercise.mode,
+          date,
+        );
+        return { ...exercise, loadMode: last?.loadMode ?? "weight" };
+      }),
+    };
+  }
+  const [data, setData] = useState(freshSession);
   const { settings, hasMore, loadMore } = useData();
   const imperial = settings.units === "imperial",
     unit = imperial ? "lb" : "kg";
@@ -243,6 +260,21 @@ export function WorkoutLogger({
       ),
     });
   }
+  function changeLoadMode(index: number, mode: "weight" | "plates") {
+    const exercise = data.exercises[index];
+    if ((exercise.loadMode ?? "weight") === mode) return;
+    if (
+      exercise.sets.some((s) => s.kg != null || s.plates != null) &&
+      !confirm(
+        "Switch units and clear this exercise’s load entries? Your reps and notes will stay.",
+      )
+    )
+      return;
+    updateExercise(index, {
+      loadMode: mode,
+      sets: exercise.sets.map((s) => ({ ...s, kg: null, plates: null })),
+    });
+  }
   const content = finished ? (
     <Card className="workout-finished">
       <Check size={28} />
@@ -250,7 +282,8 @@ export function WorkoutLogger({
       <button
         className="button secondary"
         onClick={() => {
-          setData(structuredClone(initial));
+          setData(freshSession());
+          setOpenNotes([]);
           setFinished(false);
         }}
       >
@@ -267,6 +300,8 @@ export function WorkoutLogger({
         <span className="muted">{date}</span>
       </div>
       {data.exercises.map((exercise, index) => {
+        const plates = exercise.loadMode === "plates";
+        const noteOpen = openNotes.includes(index);
         const planned = data.planned[index];
         const video = safeVideoUrl(planned?.videoUrl);
         const previous = previousExercise(
@@ -307,8 +342,35 @@ export function WorkoutLogger({
                 </button>
               )}
             </div>
-            {planned?.reps && (
-              <span className="workout-target">{planned.reps} reps</span>
+            <div className="workout-load-row">
+              {planned?.reps && (
+                <span className="workout-target">{planned.reps} reps</span>
+              )}
+              <div
+                className="segmented load-mode"
+                role="group"
+                aria-label={exercise.name + " load type"}
+              >
+                <button
+                  aria-pressed={!plates}
+                  className={!plates ? "selected" : ""}
+                  onClick={() => changeLoadMode(index, "weight")}
+                >
+                  Weight
+                </button>
+                <button
+                  aria-pressed={plates}
+                  className={plates ? "selected" : ""}
+                  onClick={() => changeLoadMode(index, "plates")}
+                >
+                  Plates
+                </button>
+              </div>
+            </div>
+            {plates && (
+              <p className="plate-hint">
+                Enter the total plate count for each set.
+              </p>
             )}
             <table className="workout-set-table">
               <thead>
@@ -316,7 +378,13 @@ export function WorkoutLogger({
                   <th scope="col">Set</th>
                   <th scope="col">Previous</th>
                   <th scope="col">
-                    Weight <small>({unit})</small>
+                    {plates ? (
+                      "Plates"
+                    ) : (
+                      <>
+                        Weight <small>({unit})</small>
+                      </>
+                    )}
                   </th>
                   <th scope="col">Reps</th>
                 </tr>
@@ -330,29 +398,49 @@ export function WorkoutLogger({
                       <td className="workout-previous">
                         {prior &&
                         !prior.skipped &&
-                        (prior.kg !== null || prior.reps !== null)
-                          ? `${prior.kg === null ? "—" : fmt(displayWeight(prior.kg))} ${unit} × ${prior.reps ?? "—"}`
+                        (prior.kg !== null ||
+                          prior.plates != null ||
+                          prior.reps !== null)
+                          ? `${loadLabel(prior, imperial)} × ${prior.reps ?? "—"}`
                           : "—"}
                       </td>
                       <td>
                         <input
-                          aria-label={`${exercise.name} set ${j + 1} weight (${unit})`}
+                          aria-label={`${exercise.name} set ${j + 1} ${plates ? "plates" : "weight (" + unit + ")"}`}
                           type="number"
-                          inputMode="decimal"
+                          inputMode={plates ? "numeric" : "decimal"}
                           min="0"
-                          step="any"
+                          step={plates ? "1" : "any"}
                           placeholder="—"
                           disabled={exercise.skipped || set.skipped}
-                          value={set.kg === null ? "" : displayWeight(set.kg)}
+                          value={
+                            plates
+                              ? (set.plates ?? "")
+                              : set.kg === null
+                                ? ""
+                                : displayWeight(set.kg)
+                          }
                           onChange={(e) =>
-                            updateSet(index, j, {
-                              kg:
-                                e.target.value === ""
-                                  ? null
-                                  : imperial
-                                    ? lbToKg(Number(e.target.value))
-                                    : Number(e.target.value),
-                            })
+                            updateSet(
+                              index,
+                              j,
+                              plates
+                                ? {
+                                    plates:
+                                      e.target.value === ""
+                                        ? null
+                                        : Number(e.target.value),
+                                    kg: null,
+                                  }
+                                : {
+                                    kg:
+                                      e.target.value === ""
+                                        ? null
+                                        : imperial
+                                          ? lbToKg(Number(e.target.value))
+                                          : Number(e.target.value),
+                                  },
+                            )
                           }
                         />
                       </td>
@@ -381,17 +469,61 @@ export function WorkoutLogger({
                 })}
               </tbody>
             </table>
-            <button
-              className="workout-add-set"
-              disabled={exercise.sets.length >= 100}
-              onClick={() =>
-                updateExercise(index, { sets: [...exercise.sets, emptySet()] })
-              }
-            >
-              <Plus size={15} /> Add set
-            </button>
+            <div className="set-actions">
+              <button
+                className="workout-add-set"
+                disabled={exercise.sets.length >= 100}
+                onClick={() =>
+                  updateExercise(index, {
+                    sets: [...exercise.sets, emptySet()],
+                  })
+                }
+              >
+                <Plus size={15} /> Add set
+              </button>
+              <button
+                className="workout-add-set note-toggle"
+                aria-expanded={noteOpen}
+                onClick={() =>
+                  setOpenNotes((notes) =>
+                    noteOpen
+                      ? notes.filter((n) => n !== index)
+                      : [...notes, index],
+                  )
+                }
+              >
+                <NotebookPen size={15} />
+                {noteOpen
+                  ? "Hide note"
+                  : exercise.notes
+                    ? "Edit note"
+                    : previous?.notes
+                      ? "Notes"
+                      : "Add note"}
+              </button>
+            </div>
+            {noteOpen && (
+              <div className="exercise-notes">
+                {previous?.notes && (
+                  <p className="diary-text muted">
+                    Last time · {previous.notes}
+                  </p>
+                )}
+                <Field label={exercise.name + " notes"}>
+                  <textarea
+                    rows={2}
+                    maxLength={2000}
+                    placeholder="Setup, technique or how this felt…"
+                    value={exercise.notes ?? ""}
+                    onChange={(e) =>
+                      updateExercise(index, { notes: e.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+            )}
             <details className="workout-options">
-              <summary>Notes & options</summary>
+              <summary>Exercise options</summary>
               {planned?.instructions && <p>{planned.instructions}</p>}
               {planned?.alternatives && (
                 <p className="muted">Alternatives: {planned.alternatives}</p>
@@ -500,6 +632,17 @@ export function WorkoutLogger({
       >
         + Add exercise
       </button>
+      <div className="workout-diary">
+        <Field label="Workout diary">
+          <textarea
+            rows={3}
+            maxLength={2000}
+            placeholder="How did today’s workout go? What would you change next time?"
+            value={data.notes}
+            onChange={(e) => update({ ...data, notes: e.target.value })}
+          />
+        </Field>
+      </div>
       <details className="workout-options">
         <summary>Workout details</summary>
         <div className="form-grid">
@@ -520,12 +663,6 @@ export function WorkoutLogger({
             />
           </Field>
         </div>
-        <Field label="Session notes">
-          <textarea
-            value={data.notes}
-            onChange={(e) => update({ ...data, notes: e.target.value })}
-          />
-        </Field>
         <Field label="Link a wearable activity (optional)">
           <select
             value={data.activityId || ""}
@@ -555,6 +692,18 @@ export function WorkoutLogger({
       <div className="workout-save">
         <Action
           onClick={async () => {
+            if (
+              data.exercises.some((e) =>
+                e.sets.some(
+                  (s) =>
+                    s.plates != null &&
+                    (!Number.isInteger(s.plates) || s.plates < 0),
+                ),
+              )
+            )
+              throw new Error(
+                "Enter plate counts as whole numbers of zero or more.",
+              );
             await onSave(date, data);
             setFinished(true);
             onDirty?.(false);

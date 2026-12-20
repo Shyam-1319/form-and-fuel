@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ExerciseProgress } from "../components/ExerciseProgress";
+import { loadLabel } from "../lib/workouts";
 import {
   PlanWorkout,
   WorkoutLogger as SessionEditor,
@@ -231,9 +232,22 @@ export function Workouts() {
                   <p className="eyebrow">{s.date}</p>
                   <h2>{s.data.title}</h2>
                 </div>
-                <span className="pill">{fmt(volume(s.data))} kg·reps</span>
+                <span className="pill">
+                  {s.data.exercises.some(
+                    (e) =>
+                      !e.skipped &&
+                      e.sets.some((t) => !t.skipped && t.plates != null),
+                  ) && volume(s.data) === 0
+                    ? "Plates logged"
+                    : `${fmt(volume(s.data))} kg·reps`}
+                </span>
               </div>
-              <p className="muted">{s.data.notes}</p>
+              {s.data.notes && (
+                <div className="saved-diary">
+                  <strong>Workout diary</strong>
+                  <p className="diary-text">{s.data.notes}</p>
+                </div>
+              )}
               <div className="table-wrap">
                 <table>
                   <thead>
@@ -246,7 +260,12 @@ export function Workouts() {
                   <tbody>
                     {s.data.exercises.map((e, i) => (
                       <tr key={i}>
-                        <td>{e.name}</td>
+                        <td>
+                          {e.name}
+                          {e.notes && (
+                            <p className="diary-text muted">{e.notes}</p>
+                          )}
+                        </td>
                         <td>
                           {s.data.planned[i]
                             ? `${s.data.planned[i].sets} × ${s.data.planned[i].reps} · ${s.data.planned[i].load}`
@@ -259,7 +278,7 @@ export function Workouts() {
                                 .map((t) =>
                                   t.skipped
                                     ? "Skipped"
-                                    : `${t.reps ?? "—"} reps · ${t.kg ?? "—"} kg${t.seconds != null ? ` · ${t.seconds} s` : ""}${t.metres != null ? ` · ${t.metres} m` : ""}`,
+                                    : `${t.reps ?? "—"} reps · ${loadLabel(t, settings.units === "imperial")}${t.seconds != null ? ` · ${t.seconds} s` : ""}${t.metres != null ? ` · ${t.metres} m` : ""}`,
                                 )
                                 .join(" / ")}
                         </td>
@@ -311,7 +330,8 @@ export function Workouts() {
           )}
           <p className="small muted">
             Volume sums external kg × completed reps for strength exercises
-            only. Cardio, bodyweight movements and skipped sets are excluded.
+            only. Plate counts, cardio, bodyweight movements and skipped sets
+            are excluded.
           </p>
         </>
       )}

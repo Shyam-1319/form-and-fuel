@@ -1,4 +1,22 @@
-import { type Entry, type Workout, type Plan, safeVideoUrl } from "./domain";
+import {
+  type Entry,
+  type Workout,
+  type Plan,
+  safeVideoUrl,
+  kgToLb,
+} from "./domain";
+
+type LoggedExercise = Workout["exercises"][number];
+export function loadLabel(
+  set: LoggedExercise["sets"][number],
+  imperial: boolean,
+) {
+  if (set.plates != null)
+    return `${set.plates} ${set.plates === 1 ? "plate" : "plates"}`;
+  if (set.kg === null) return "—";
+  const value = imperial ? kgToLb(set.kg) : set.kg;
+  return `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })} ${imperial ? "lb" : "kg"}`;
+}
 
 const normalized = (name: string) =>
   name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -30,6 +48,9 @@ export function exerciseProgress(
       const top = [...loaded].sort(
         (a, b) => b.kg! - a.kg! || b.reps! - a.reps!,
       )[0];
+      const topPlateSet = sets
+        .filter((s) => s.plates != null)
+        .sort((a, b) => b.plates! - a.plates! || b.reps! - a.reps!)[0];
       return [
         {
           id: session.id,
@@ -38,6 +59,8 @@ export function exerciseProgress(
           sets,
           topKg: top?.kg ?? null,
           topReps: top?.reps ?? null,
+          topPlates: topPlateSet?.plates ?? null,
+          plateReps: topPlateSet?.reps ?? null,
           reps: sets.reduce((sum, s) => sum + s.reps!, 0),
           volume:
             mode === "strength" && loaded.length
@@ -120,6 +143,7 @@ export function previousExercise(
             (set) =>
               !set.skipped &&
               (set.kg !== null ||
+                set.plates != null ||
                 set.reps !== null ||
                 set.seconds !== null ||
                 set.metres !== null),

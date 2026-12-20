@@ -14,7 +14,6 @@ import {
   Dumbbell,
   Heart,
   ChartNoAxesCombined,
-  Settings as SettingsIcon,
   Sun,
   Moon,
   LogOut,
@@ -37,7 +36,6 @@ const navigation = [
   ["workouts", "Workouts", Dumbbell],
   ["health", "Health & recovery", Heart],
   ["progress", "Progress", ChartNoAxesCombined],
-  ["settings", "Settings", SettingsIcon],
 ] as const;
 export default function App() {
   const location = useLocation();
@@ -197,7 +195,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                   ? "Profile"
                   : location.pathname.endsWith("/targets")
                     ? "Targets"
-                    : "Home")}
+                    : location.pathname.endsWith("/settings")
+                      ? "Settings"
+                      : "Home")}
             </span>
           </div>
           <div className="topbar-actions">

@@ -113,6 +113,52 @@ beforeEach(async () => {
       .run();
 });
 afterEach(() => vi.unstubAllGlobals());
+it("stores plate counts, diary entries and exercise notes in the owner's workout", async () => {
+  const data = {
+    title: "Plate workout",
+    notes: "One\nTwo",
+    exercises: [
+      {
+        name: "Machine row",
+        mode: "strength",
+        loadMode: "plates",
+        notes: "Seat B",
+        skipped: false,
+        sets: [
+          {
+            kg: null,
+            plates: 6,
+            reps: 9,
+            metres: null,
+            seconds: null,
+            effort: "",
+            rest: "",
+            skipped: false,
+          },
+        ],
+      },
+    ],
+  };
+  const created = await handlePrivate(
+    request("/api/records", "POST", {
+      requestId: crypto.randomUUID(),
+      kind: "session",
+      date: "2026-12-01",
+      data,
+    }),
+    env,
+    alice,
+  );
+  expect(created.status).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  const path = "/api/records/" + id;
+  expect(
+    await (await handlePrivate(request(path), env, alice)).json(),
+  ).toMatchObject({ data });
+  await expect(handlePrivate(request(path), env, bob)).rejects.toMatchObject({
+    status: 404,
+  });
+});
 it("keeps fueling weeks private and rejects stale writes across devices", async () => {
   const path = "/api/fueling/week?monday=2026-12-14";
   const initial = blankWeek();

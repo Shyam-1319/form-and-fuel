@@ -2187,6 +2187,78 @@ details p {
   background: var(--soft);
   font-size: 12px;
 }
+.workout-load-row,
+.set-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workout-load-row {
+  flex-wrap: wrap;
+  margin: 10px 0 2px;
+}
+.workout-load-row .workout-target {
+  margin: 0;
+}
+.workout-load-row .load-mode {
+  margin-left: auto;
+  border-radius: 24px;
+}
+.workout-load-row .load-mode button {
+  min-height: 32px;
+  border-radius: 18px;
+  font-size: 12px;
+  color: var(--ink);
+}
+.workout-load-row .load-mode .selected {
+  background: #234b3e;
+  color: white;
+}
+.plate-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 9px 0 0;
+}
+.set-actions .note-toggle {
+  flex: 0 0 38%;
+  color: var(--green);
+}
+.set-actions .workout-add-set {
+  min-height: 41px;
+}
+.exercise-notes,
+.workout-diary {
+  margin-top: 16px;
+}
+.exercise-notes textarea,
+.workout-diary textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.workout-diary .field > span {
+  font-size: 16px;
+}
+.diary-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  margin: 5px 0 10px;
+}
+td .diary-text {
+  white-space: pre-wrap;
+  min-width: 115px;
+  max-width: 270px;
+}
+.saved-diary {
+  padding: 14px 16px;
+  margin: 12px 0;
+  border-radius: 12px;
+  background: var(--soft);
+  font-size: 13px;
+}
+.saved-diary .diary-text {
+  margin-bottom: 0;
+}
 table.workout-set-table {
   width: 100%;
   min-width: 0;

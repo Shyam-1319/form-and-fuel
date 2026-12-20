@@ -3,6 +3,11 @@ test("account dropdown separates profile, targets and remaining settings", async
   page,
 }) => {
   await page.goto("/demo");
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Settings" }),
+  ).toHaveCount(0);
   const account = page.getByLabel("Account options", { exact: true }).first();
   await account.click();
   await page.getByRole("link", { name: "Profile", exact: true }).click();
@@ -38,6 +43,7 @@ test("account dropdown separates profile, targets and remaining settings", async
   await expect(
     page.getByRole("heading", { name: "Your data belongs to you." }),
   ).toBeVisible();
+  await expect(page.locator(".breadcrumb")).toContainText("Settings");
   await expect(page.getByLabel("Display name", { exact: true })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await account.click();

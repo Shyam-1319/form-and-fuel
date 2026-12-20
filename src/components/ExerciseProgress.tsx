@@ -1,6 +1,10 @@
 import { useState } from "react";
 import { useData, useEntries } from "../lib/store";
-import { exerciseProgress, progressExercises } from "../lib/workouts";
+import {
+  exerciseProgress,
+  progressExercises,
+  loadLabel,
+} from "../lib/workouts";
 import { kgToLb } from "../lib/domain";
 import { Action, Card, Empty, Field, fmt } from "./ui";
 
@@ -16,6 +20,12 @@ export function ExerciseProgress() {
   const latest = points.at(-1),
     previous = points.at(-2);
   const loaded = points.filter((p) => p.topKg !== null);
+  const plateMode = latest?.topPlates != null;
+  const bestPlates = points
+    .filter((p) => p.topPlates != null)
+    .sort(
+      (a, b) => b.topPlates! - a.topPlates! || b.plateReps! - a.plateReps!,
+    )[0];
   const best = [...loaded].sort(
     (a, b) => b.topKg! - a.topKg! || b.topReps! - a.topReps!,
   )[0];
@@ -23,8 +33,13 @@ export function ExerciseProgress() {
   const weight = (kg: number) =>
     settings.units === "imperial" ? kgToLb(kg) : kg;
   const display = (kg: number) => `${fmt(weight(kg), 1)} ${unit}`;
-  const delta =
-    latest?.topKg != null && previous?.topKg != null
+  const displayPlates = (count: number) =>
+    `${count} ${count === 1 ? "plate" : "plates"}`;
+  const delta = plateMode
+    ? previous?.topPlates != null
+      ? latest.topPlates! - previous.topPlates
+      : null
+    : latest?.topKg != null && previous?.topKg != null
       ? latest.topKg - previous.topKg
       : null;
   return (
@@ -51,13 +66,23 @@ export function ExerciseProgress() {
           <>
             <div className="exercise-progress-stats">
               <div>
-                <span>Best recorded set</span>
+                <span>
+                  {plateMode ? "Best plate set" : "Best recorded set"}
+                </span>
                 <strong>
-                  {best
-                    ? `${display(best.topKg!)} × ${best.topReps} reps`
-                    : `${Math.max(...points.flatMap((p) => p.sets.map((s) => s.reps!)))} reps`}
+                  {plateMode
+                    ? `${displayPlates(bestPlates.topPlates!)} × ${bestPlates.plateReps} reps`
+                    : best
+                      ? `${display(best.topKg!)} × ${best.topReps} reps`
+                      : `${Math.max(...points.flatMap((p) => p.sets.map((s) => s.reps!)))} reps`}
                 </strong>
-                <small>{best ? best.date : "Most reps in one set"}</small>
+                <small>
+                  {plateMode
+                    ? bestPlates.date
+                    : best
+                      ? best.date
+                      : "Most reps in one set"}
+                </small>
               </div>
               <div>
                 <span>Latest session</span>
@@ -67,11 +92,15 @@ export function ExerciseProgress() {
                 </small>
               </div>
               <div>
-                <span>Top weight vs previous session</span>
+                <span>
+                  {plateMode ? "Plate count" : "Top weight"} vs previous session
+                </span>
                 <strong>
                   {delta === null
-                    ? "Not enough weight data"
-                    : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${display(Math.abs(delta))}`}
+                    ? plateMode
+                      ? "Not enough plate data"
+                      : "Not enough weight data"
+                    : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${plateMode ? displayPlates(Math.abs(delta)) : display(Math.abs(delta))}`}
                 </strong>
                 <small>
                   {previous
@@ -81,9 +110,9 @@ export function ExerciseProgress() {
               </div>
             </div>
             <p className="small muted">
-              Best set uses the heaviest recorded external weight, then reps at
-              that weight. Compare reps alongside weight; a heavier set alone
-              does not measure overall improvement.
+              {plateMode
+                ? "Plate comparisons use the highest count, then reps. Compare sets on the same equipment with the same plate sizes."
+                : "Best set uses the heaviest recorded external weight, then reps at that weight."}
             </p>
           </>
         ) : (
@@ -121,9 +150,9 @@ export function ExerciseProgress() {
                     <td>
                       {p.sets.map((s, i) => (
                         <div key={i}>
-                          {s.kg === null
+                          {s.kg === null && s.plates == null
                             ? "Weight not recorded"
-                            : display(s.kg)}{" "}
+                            : loadLabel(s, unit === "lb")}{" "}
                           × {s.reps} reps
                         </div>
                       ))}
@@ -139,7 +168,7 @@ export function ExerciseProgress() {
           </div>
           <p className="small muted">
             External volume sums recorded weight × reps for strength sets only.
-            Bodyweight and missing weights are excluded.
+            Plate counts, bodyweight and missing weights are excluded.
           </p>
         </Card>
       )}
