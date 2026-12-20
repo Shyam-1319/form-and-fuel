@@ -15,7 +15,7 @@ test("demo is isolated, responsive, and uses accessible measurement controls", a
     page.getByText("Demo — fictional sample data.", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "A little better, Alex." }),
+    page.getByRole("heading", { name: "Recovery score", exact: true }),
   ).toBeVisible();
   mkdirSync("docs/screenshots", { recursive: true });
   await page.screenshot({
@@ -38,6 +38,10 @@ test("demo is isolated, responsive, and uses accessible measurement controls", a
   await expect(page.locator(".measurement-value")).toHaveText("80.2cm");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(
+    page.getByRole("button", { name: "Daily log" }),
+  ).toBeInViewport();
   await expect(
     page.getByRole("button", { name: "Open navigation" }),
   ).toBeVisible();

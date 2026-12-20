@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
+  ArrowDown,
+  Droplets,
   ChevronRight,
   Check,
   Circle,
@@ -14,6 +16,7 @@ import {
   GlassWater,
 } from "lucide-react";
 import { Action } from "../components/ui";
+import { DailyLog } from "./Today";
 import {
   Gauge,
   Led,
@@ -36,13 +39,14 @@ import { useData, useEntries } from "../lib/store";
 import { useOverview } from "../lib/useOverview";
 import { delta, overviewData, type Check as DayCheck } from "../lib/overview";
 import "../overview.css";
+import "../home.css";
 type Panel =
   "check" | "goals" | "hrv" | "sleep" | "battery" | "hub" | "recovery";
 const fmt = (n: number) => Number(n.toFixed(1));
 const roles = ["Coach", "Nutrition", "Recovery"];
 const macro = ["carbs", "protein", "fat"] as const;
-export function Overview() {
-  const { demo, settings } = useData(),
+export function Home() {
+  const { demo, settings, save: saveEntry } = useData(),
     base = demo ? "/demo" : "";
   const [clock, tick] = useState(() => new Date());
   useEffect(() => {
@@ -63,13 +67,14 @@ export function Overview() {
     [month, setMonth] = useState(false),
     [role, select] = useState("Coach"),
     [q, ask] = useState("");
-  const meals = useEntries("meal").filter((m) => m.date === today);
+  const mealHistory = useEntries("meal");
+  const meals = mealHistory.filter((m) => m.date === today);
   const recipes = useEntries("recipe");
   const water = useEntries("water")
     .filter((e) => e.date === today)
     .reduce((n, r) => n + r.data.ml, 0);
   const food = totals(meals.flatMap((m) => m.data.foods)),
-    target = goal(settings, day?.type ?? "Rest");
+    target = day ? goal(settings, day.type) : settings.targets;
   const missing = slots.filter(
     (slot) => !meals.some((m) => m.data.category === slot),
   );
@@ -214,10 +219,35 @@ export function Overview() {
     a?.metres && a.seconds
       ? Math.round((a.seconds * 1000) / a.metres)
       : undefined;
+  const dailyLog = (
+    <DailyLog
+      today={today}
+      mealHistory={mealHistory}
+      meals={meals}
+      food={food}
+      water={water}
+      target={target}
+      latest={wellness.find((w) => w.date <= today)}
+    />
+  );
   if (!days || !day)
     return (
-      <div className="fuel-surface ov" role="status">
-        {error || planError || "Loading your overview…"}
+      <div className="fuel-surface ov">
+        <p role="status">{error || planError || "Loading your day…"}</p>
+        {(error || planError) && (
+          <>
+            {planError && (
+              <p>
+                Showing your general nutrition targets until your weekly plan
+                loads.
+              </p>
+            )}
+            <button className="button" onClick={() => window.location.reload()}>
+              Retry
+            </button>
+            {dailyLog}
+          </>
+        )}
       </div>
     );
   return (
@@ -229,10 +259,20 @@ export function Overview() {
             <div className="ov-date">
               <Sunrise size={16} />
               {date}
+              <button
+                className="home-jump"
+                onClick={() => {
+                  const log = document.getElementById("daily-log");
+                  log?.focus({ preventScroll: true });
+                  log?.scrollIntoView({ block: "start" });
+                }}
+              >
+                Daily log <ArrowDown size={14} />
+              </button>
             </div>
             {check.dismissed ? (
               <>
-                <h1>Overview</h1>
+                <h1>Home</h1>
                 <Action
                   className="ov-dark"
                   onClick={() => change({ dismissed: false })}
@@ -497,8 +537,8 @@ export function Overview() {
                   />
                   <GlassWater size={19} />
                 </div>
-                <b>
-                  {(water / 1000).toFixed(1)}L of {target.water / 1000}L
+                <b aria-live="polite">
+                  {Number((water / 1000).toFixed(2))}L of {target.water / 1000}L
                 </b>
               </div>
             </div>
@@ -522,9 +562,17 @@ export function Overview() {
                 </div>
               ))}
             </div>
-            <Link className="ov-footer" to={log}>
-              Log meal or snack <ChevronRight size={17} />
-            </Link>
+            <div className="home-log-actions">
+              <Link className="ov-footer" to={log}>
+                Log meal or snack <ChevronRight size={17} />
+              </Link>
+              <Action
+                className="home-water"
+                onClick={() => saveEntry("water", today, { ml: 250 })}
+              >
+                <Droplets size={16} />+ 250 ml
+              </Action>
+            </div>
           </section>
         </div>
         <div className="ov-col ov-right">
@@ -643,6 +691,7 @@ export function Overview() {
           </section>
         </div>
       </div>
+      {dailyLog}
       {(panel === "check" || panel === "goals") && (
         <CheckIn
           goals={panel === "goals"}

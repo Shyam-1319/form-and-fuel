@@ -268,7 +268,7 @@ export function Health() {
           fetch cannot force Zepp to upload.
         </p>
         <p className="small muted">
-          Overview calculates a separate Form &amp; Fuel recovery estimate for
+          Home calculates a separate Form &amp; Fuel recovery estimate for
           personal tracking. Your original wearable readings stay unchanged.
         </p>
         {hasMore("wellness") && (

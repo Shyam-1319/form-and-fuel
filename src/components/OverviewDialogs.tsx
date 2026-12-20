@@ -353,7 +353,7 @@ export function RecoveryDetails({
       {stats.now.readiness != null && (
         <p>
           Your reported readiness of {stats.now.readiness}% takes priority on
-          Overview. This estimate is calculated separately.
+          Home. This estimate is calculated separately.
         </p>
       )}
       <div className="ov-baseline">

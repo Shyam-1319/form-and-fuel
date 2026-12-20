@@ -1,11 +1,52 @@
 import { test, expect } from "@playwright/test";
 import { addDays } from "../../src/lib/domain";
-test("Overview fits the desktop and keeps recovery estimates separate from reported readiness", async ({
+test("Home daily log shares water, weight and meal edits with the journal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/demo");
+  const log = page.getByRole("region", { name: "Daily log" });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("+ 250 ml").click();
+  await expect(page.getByText("1.75L of 2.5L")).toBeVisible();
+  await button("Daily log").click();
+  await expect(log).toBeFocused();
+  await expect(button("View water history")).toContainText("1.75 L");
+  await expect(
+    log.getByRole("img", { name: /Daily consumed calories/ }),
+  ).toBeVisible();
+  await button("Log weight").click();
+  await page.getByLabel("Amount (kg)", { exact: true }).fill("73.8");
+  await button("Save weight").click();
+  await expect(log).toContainText("73.8 kg");
+  await log.getByRole("link", { name: /Yogurt, berries/ }).click();
+  await expect(page).toHaveURL(/fueling\?edit=/);
+  await page.getByLabel("Meal name", { exact: true }).fill("Demo breakfast");
+  await button("Save changes").click();
+  await expect(page).toHaveURL(/\/demo\/fueling$/);
+  await page
+    .getByRole("navigation", { name: "Fueling shortcuts" })
+    .getByRole("link", { name: "Home" })
+    .click();
+  await expect(log.getByRole("link", { name: /Demo breakfast/ })).toBeVisible();
+  await expect(log).toContainText("73.8 kg");
+  await button("Back to top").click();
+  await expect(button("Daily log")).toBeInViewport();
+});
+test("Home fits the desktop and keeps recovery estimates separate from reported readiness", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/demo/fueling");
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  await expect(nav.getByRole("link", { name: "Overview" })).toHaveCount(0);
+  await nav.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(page.getByText(/Recovery est\. \d+\/100\./)).toBeVisible();
   await page
     .getByRole("button", { name: "How is recovery calculated?" })
@@ -75,6 +116,7 @@ test("Overview fits the desktop and keeps recovery estimates separate from repor
 test("mobile dashboard and drawer fit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/demo/overview");
+  await expect(page).toHaveURL(/\/demo$/);
   await expect(page.getByText("Daily Fueling")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({
@@ -103,6 +145,9 @@ test("mobile dashboard and drawer fit", async ({ page }) => {
   await page.getByText("Save check-in").click();
   await expect(page.getByText(/4 of 4 inputs/)).toBeVisible();
   await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Fueling", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Fueling", exact: true })
+    .click();
   await expect(page).toHaveURL(/demo\/fueling/);
 });

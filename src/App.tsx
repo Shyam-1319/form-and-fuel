@@ -10,7 +10,6 @@ import {
 import {
   Leaf,
   LayoutDashboard,
-  PanelsTopLeft,
   Salad,
   Dumbbell,
   Heart,
@@ -24,9 +23,8 @@ import {
 } from "lucide-react";
 import { DataProvider, useData, api } from "./lib/store";
 import { Auth } from "./pages/Auth";
-import { Today } from "./pages/Today";
 import { Fueling } from "./pages/Fueling";
-import { Overview } from "./pages/Overview";
+import { Home } from "./pages/Overview";
 import { Workouts } from "./pages/Workouts";
 import { Health } from "./pages/Health";
 import { Progress } from "./pages/Progress";
@@ -35,7 +33,6 @@ import { Privacy } from "./pages/Privacy";
 const navigation = [
   ["", "Home", LayoutDashboard],
   ["fueling", "Fueling", Salad],
-  ["overview", "Overview", PanelsTopLeft],
   ["workouts", "Workouts", Dumbbell],
   ["health", "Health & recovery", Heart],
   ["progress", "Progress", ChartNoAxesCombined],
@@ -105,6 +102,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const [offline, setOffline] = useState(!navigator.onLine);
   const location = useLocation();
   const base = demo ? "/demo" : "";
+  const home = base || "/";
+  const atHome = location.pathname === home || location.pathname === base + "/";
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("form-fuel-theme", dark ? "dark" : "light");
@@ -125,7 +124,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   return (
     <div
       className={
-        location.pathname === base + "/overview" && settings.onboarded
+        atHome && settings.onboarded
           ? "app-shell fuel-shell overview-shell"
           : location.pathname === base + "/fueling" && settings.onboarded
             ? "app-shell fuel-shell"
@@ -149,7 +148,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
               key={path}
               title={label}
               aria-label={label}
-              to={`${base}/${path}`}
+              to={path ? `${base}/${path}` : home}
               end={path === ""}
               className={({ isActive }) =>
                 `nav-item ${isActive ? "active" : ""}`
@@ -299,9 +298,17 @@ function Shell({ onLogout }: { onLogout: () => void }) {
             <Settings onDeleted={onLogout} />
           ) : (
             <Routes>
-              <Route path={demo ? "/demo" : "/"} element={<Today />} />
+              <Route path={home} element={<Home />} />
               <Route path={base + "/fueling"} element={<Fueling />} />
-              <Route path={base + "/overview"} element={<Overview />} />
+              <Route
+                path={base + "/overview"}
+                element={
+                  <Navigate
+                    replace
+                    to={home + location.search + location.hash}
+                  />
+                }
+              />
               <Route
                 path={`${base}/add-meal`}
                 element={

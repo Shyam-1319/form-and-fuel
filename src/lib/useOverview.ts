@@ -57,7 +57,9 @@ export function useOverview(today: string) {
             e.kind === k &&
             e.date <
               (k === "meal" || k === "water"
-                ? today
+                ? k === "meal"
+                  ? addDays(today, -6)
+                  : today
                 : addDays(today, -recoveryLookback)),
         ),
     );
