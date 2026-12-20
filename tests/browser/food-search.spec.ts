@@ -26,6 +26,7 @@ test("food history searches ingredients and clears on mobile", async ({
     .click();
   await page.getByRole("dialog").getByLabel("Meal name").fill("Edited granola");
   await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(search).toHaveValue("granola");
   await expect(from).toHaveValue("2020-01-01");
   const edited = page
@@ -37,6 +38,7 @@ test("food history searches ingredients and clears on mobile", async ({
     "Edited granola",
   );
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(search).toHaveValue("granola");
   await expect(
     page
@@ -44,6 +46,7 @@ test("food history searches ingredients and clears on mobile", async ({
       .filter({ hasText: "Roasted vegetable grain bowl" }),
   ).toHaveCount(0);
   await search.fill("no matching meal xyz");
+  await expect(search).toHaveValue("no matching meal xyz");
   await expect(page.locator(".history-row")).toHaveCount(0);
   await expect(page.getByText(/No matching meals found/)).toBeVisible();
   await search.fill("");
