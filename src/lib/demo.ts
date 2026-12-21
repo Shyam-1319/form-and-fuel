@@ -29,7 +29,7 @@ export function demoData(): { settings: Settings; entries: Entry[] } {
   const entries: Entry[] = [];
   const add = <K extends Kind>(kind: K, date: string, data: DataByKind[K]) => {
     const entry = {
-      id: crypto.randomUUID(),
+      id: kind === "plan" ? "demo-foundations" : crypto.randomUUID(),
       kind,
       date,
       data,

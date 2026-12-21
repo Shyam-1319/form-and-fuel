@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ExerciseProgress } from "../components/ExerciseProgress";
 import { loadLabel } from "../lib/workouts";
+import { sessionSlot } from "../lib/workoutDrafts";
 import {
   PlanWorkout,
   WorkoutLogger as SessionEditor,
@@ -53,7 +54,7 @@ const views = [
   ["progress", "Exercise progress", ChartSpline],
 ] as const;
 export function Workouts() {
-  const { settings, save, remove, hasMore, loadMore } = useData();
+  const { settings, save, remove, hasMore, loadMore, drafts } = useData();
   const plans = useEntries("plan"),
     sessions = useEntries("session"),
     activities = useEntries("activity");
@@ -138,7 +139,10 @@ export function Workouts() {
                 <Upload size={17} /> Import plan
               </button>
               <button className="button" onClick={() => start()}>
-                <Plus size={17} /> Log session
+                <Plus size={17} />{" "}
+                {drafts.read(sessionSlot()).draft
+                  ? "Resume session"
+                  : "Log session"}
               </button>
             </div>
           }
@@ -184,8 +188,14 @@ export function Workouts() {
                     entry.id,
                   );
                 }}
-                onSave={async (date, data) => {
-                  await save("session", date, sessionSchema.parse(data));
+                onSave={async (date, data, requestId) => {
+                  await save(
+                    "session",
+                    date,
+                    sessionSchema.parse(data),
+                    undefined,
+                    requestId,
+                  );
                 }}
               />
               <button
@@ -331,7 +341,11 @@ export function Workouts() {
                   <Action
                     className="text-button danger-text"
                     onClick={async () => {
-                      if (confirm("Delete this workout session?"))
+                      if (
+                        confirm(
+                          "Delete this workout session and any unfinished edits?",
+                        )
+                      )
                         await remove(s.id);
                     }}
                   >
@@ -372,8 +386,14 @@ export function Workouts() {
           initialDate={session.date}
           editingId={session.id}
           onClose={() => setSession(null)}
-          onSave={async (date, data) => {
-            await save("session", date, sessionSchema.parse(data), session.id);
+          onSave={async (date, data, requestId) => {
+            await save(
+              "session",
+              date,
+              sessionSchema.parse(data),
+              session.id,
+              requestId,
+            );
             setSession(null);
             setTab("sessions");
           }}

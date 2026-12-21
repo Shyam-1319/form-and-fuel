@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { demoData } from "./demo";
+import { WorkoutDrafts } from "./workoutDrafts";
 import type { CheckDays } from "./overview";
 import type { WeekState } from "./fueling";
 import {
@@ -44,6 +45,7 @@ export async function api<T>(
   return result as T;
 }
 type Store = {
+  drafts: WorkoutDrafts;
   demoChecks: CheckDays;
   demoWeeks: Map<string, WeekState>;
   demo: boolean;
@@ -91,15 +93,18 @@ const kinds: Kind[] = [
 ];
 export function DataProvider({
   demo,
+  drafts,
   children,
 }: {
   demo: boolean;
+  drafts: WorkoutDrafts;
   children: ReactNode;
 }) {
   const [initial] = useState(() =>
     demo ? demoData() : { settings: defaults, entries: [] },
   );
   const [settings, setSettings] = useState(initial.settings);
+  const [demoRevision, setDemoRevision] = useState(0);
   const [demoWeeks] = useState(() => new Map<string, WeekState>());
   const [demoChecks, setDemoChecks] = useState<CheckDays>({});
   const [entries, setEntries] = useState<Entry[]>(initial.entries);
@@ -186,6 +191,9 @@ export function DataProvider({
   }
   async function remove(id: string) {
     if (!demo) await api(`/records/${id}`, { method: "DELETE" });
+    const kind = entries.find((e) => e.id === id)?.kind;
+    if (kind === "plan") drafts.clear("plan:" + id + ":");
+    if (kind === "session") drafts.clear("edit:" + id);
     setEntries((all) => all.filter((e) => e.id !== id));
   }
   const findMeals = useCallback(
@@ -259,7 +267,9 @@ export function DataProvider({
   }
   return (
     <Context.Provider
+      key={demoRevision}
       value={{
+        drafts,
         demoWeeks,
         demoChecks,
         demo,
@@ -277,6 +287,9 @@ export function DataProvider({
         loadMore,
         hasMore: (kind) => !!cursors[kind],
         reset: () => {
+          if (!demo) return;
+          drafts.clear();
+          setDemoRevision((revision) => revision + 1);
           demoWeeks.clear();
           setDemoChecks({});
           const next = demoData();

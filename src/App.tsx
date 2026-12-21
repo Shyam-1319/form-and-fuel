@@ -21,6 +21,7 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import { DataProvider, useData, api } from "./lib/store";
+import { WorkoutDrafts } from "./lib/workoutDrafts";
 import { Auth } from "./pages/Auth";
 import { Fueling } from "./pages/Fueling";
 import { Home } from "./pages/Overview";
@@ -60,11 +61,13 @@ export default function App() {
   if (privacy) return <Privacy />;
   if (checking && !demo)
     return <div className="loading-screen">Opening your space…</div>;
-  if (!demo && !user) return <Auth onLogin={() => void check()} />;
+  if (!demo && !user?.id) return <Auth onLogin={() => void check()} />;
+  const drafts = new WorkoutDrafts(demo ? null : user!.id);
   return (
-    <DataProvider key={demo ? "demo" : user?.id} demo={demo}>
+    <DataProvider key={demo ? "demo" : user?.id} demo={demo} drafts={drafts}>
       <Shell
         onLogout={() => {
+          drafts.clear();
           setUser(null);
           window.location.assign("/");
         }}
@@ -73,7 +76,7 @@ export default function App() {
   );
 }
 function Shell({ onLogout }: { onLogout: () => void }) {
-  const { demo, settings, loading, error, refresh, reset } = useData();
+  const { demo, settings, loading, error, refresh, reset, drafts } = useData();
   const [menu, setMenu] = useState(false);
   const accountRef = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -93,9 +96,13 @@ function Shell({ onLogout }: { onLogout: () => void }) {
       document.removeEventListener("keydown", close);
     };
   }, []);
-  const [dark, setDark] = useState(
-    localStorage.getItem("form-fuel-theme") === "dark",
-  );
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("form-fuel-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
   const [offline, setOffline] = useState(!navigator.onLine);
   const location = useLocation();
   const base = demo ? "/demo" : "";
@@ -103,7 +110,11 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const atHome = location.pathname === home || location.pathname === base + "/";
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("form-fuel-theme", dark ? "dark" : "light");
+    try {
+      localStorage.setItem("form-fuel-theme", dark ? "dark" : "light");
+    } catch {
+      /* Use the current theme in memory when storage is disabled. */
+    }
   }, [dark]);
   useEffect(() => {
     const online = () => setOffline(!navigator.onLine);
@@ -220,8 +231,19 @@ function Shell({ onLogout }: { onLogout: () => void }) {
                 className="icon-button"
                 aria-label="Sign out"
                 onClick={async () => {
+                  if (
+                    drafts.hasDrafts() &&
+                    !confirm(
+                      "Signing out clears unfinished workout drafts on this device. Sign out anyway?",
+                    )
+                  )
+                    return;
                   await api("/auth/sign-out", { method: "POST", body: "{}" });
-                  sessionStorage.clear();
+                  try {
+                    sessionStorage.clear();
+                  } catch {
+                    /* Storage is disabled. */
+                  }
                   onLogout();
                 }}
               >

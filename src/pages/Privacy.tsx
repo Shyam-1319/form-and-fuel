@@ -90,9 +90,15 @@ export function Privacy() {
       <p>
         The browser stores a session cookie and your theme preference. The
         service worker caches only public static application assets, never API
-        responses. Private records stay in application memory and clear on
-        logout. Offline mode does not queue or synchronize private edits. The
-        public demo uses bundled fictional data and temporary state; it does not
+        responses. Unfinished workout drafts, including sets and notes, are
+        stored in this browser for your account. They stay on this device until
+        you complete or discard them, sign out, delete your account here, or
+        clear site data. On shared devices, sign out before leaving. Only
+        completed sessions sync to the server and appear in your export.
+      </p>
+      <p>
+        Offline mode does not queue or synchronize private edits. The public
+        demo uses bundled fictional data and temporary tab storage. It does not
         access accounts, integrations, or production AI.
       </p>
       <h2>Health decisions</h2>

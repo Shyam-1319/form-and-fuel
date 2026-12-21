@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Play, Check, Plus, NotebookPen } from "lucide-react";
+import { Play, Check, Plus, NotebookPen, Save } from "lucide-react";
+import { planSlot, sessionSlot } from "../lib/workoutDrafts";
 import { useData, useEntries } from "../lib/store";
 import {
   dayInZone,
@@ -31,11 +32,12 @@ export function PlanWorkout({
   onEdit: (plan: Entry<"plan">) => void;
   onDelete: (id: string) => Promise<void>;
   onUpdatePlan: (entry: Entry<"plan">, data: Plan) => Promise<void>;
-  onSave: (date: string, data: Workout) => Promise<void>;
+  onSave: (date: string, data: Workout, requestId: string) => Promise<void>;
 }) {
-  const { settings } = useData();
-  const [planId, setPlanId] = useState("");
-  const [dayIndex, setDayIndex] = useState(0);
+  const { settings, drafts } = useData();
+  const [resume] = useState(() => drafts.lastPlan(plans));
+  const [planId, setPlanId] = useState(resume?.planId ?? "");
+  const [dayIndex, setDayIndex] = useState(resume?.index ?? 0);
   const [dirty, setDirty] = useState(false);
   const [videoStatus, setVideoStatus] = useState("");
   const [videoError, setVideoError] = useState("");
@@ -48,7 +50,9 @@ export function PlanWorkout({
   function change(action: () => void) {
     if (
       dirty &&
-      !confirm("Discard the sets and notes you entered for this workout?")
+      !confirm(
+        "Your latest changes could not be saved on this device. Leave this workout anyway?",
+      )
     )
       return;
     setDirty(false);
@@ -110,6 +114,7 @@ export function PlanWorkout({
       </Card>
       <WorkoutLogger
         key={`${plan.id}:${plan.updatedAt}:${index}`}
+        draftSlot={planSlot(plan.id, index)}
         initial={sessionFromPlan(plan, index)}
         initialDate={dayInZone(new Date(), settings.timezone)}
         inline
@@ -133,7 +138,7 @@ export function PlanWorkout({
                 !file ||
                 (dirty &&
                   !confirm(
-                    "Discard entered sets before updating the plan's demonstration links?",
+                    "Your latest changes could not be saved. Update demonstration links anyway?",
                   ))
               )
                 return;
@@ -179,7 +184,11 @@ export function PlanWorkout({
           <Action
             className="text-button danger-text"
             onClick={async () => {
-              if (confirm("Delete this plan? Completed workouts are kept."))
+              if (
+                confirm(
+                  "Delete this plan and its unfinished drafts? Completed workouts are kept.",
+                )
+              )
                 await onDelete(plan.id);
             }}
           >
@@ -195,6 +204,7 @@ export function WorkoutLogger({
   initial,
   initialDate,
   editingId,
+  draftSlot = sessionSlot(editingId),
   inline = false,
   onDirty,
   onClose,
@@ -203,17 +213,26 @@ export function WorkoutLogger({
   initial: Workout;
   initialDate: string;
   editingId?: string;
+  draftSlot?: string;
   inline?: boolean;
   onDirty?: (dirty: boolean) => void;
   onClose: () => void;
-  onSave: (date: string, data: Workout) => Promise<void>;
+  onSave: (date: string, data: Workout, requestId: string) => Promise<void>;
 }) {
   const sessions = useEntries("session"),
     activities = useEntries("activity");
-  const [date, setDate] = useState(initialDate);
+  const { settings, hasMore, loadMore, drafts, demo } = useData();
+  const [loaded] = useState(() => drafts.read(draftSlot));
+  const [draft, setDraft] = useState(loaded.draft);
+  const [storageError, setStorageError] = useState(loaded.error);
+  const [saving, setSaving] = useState(false);
+  const originalVersion = sessions.find((s) => s.id === editingId)?.updatedAt;
+  const staleEdit =
+    !!editingId && !!draft && draft.originalVersion !== originalVersion;
+  const [date, setDate] = useState(loaded.draft?.date ?? initialDate);
   const [finished, setFinished] = useState(false);
   const [openNotes, setOpenNotes] = useState<number[]>([]);
-  function freshSession(): Workout {
+  function freshSession(forDate: string): Workout {
     if (editingId) return initial;
     return {
       ...initial,
@@ -222,21 +241,46 @@ export function WorkoutLogger({
           sessions,
           exercise.name,
           exercise.mode,
-          date,
+          forDate,
         );
         return { ...exercise, loadMode: last?.loadMode ?? "weight" };
       }),
     };
   }
-  const [data, setData] = useState(freshSession);
-  const { settings, hasMore, loadMore } = useData();
+  const [data, setData] = useState(
+    () => loaded.draft?.data ?? freshSession(initialDate),
+  );
   const imperial = settings.units === "imperial",
     unit = imperial ? "lb" : "kg";
   const displayWeight = (kg: number) =>
     imperial ? Math.round(kgToLb(kg) * 100) / 100 : kg;
-  function update(value: Workout) {
+  function update(value: Workout, nextDate = date) {
     setData(value);
-    onDirty?.(true);
+    setDate(nextDate);
+    // Commit during the input event. Mobile browsers can kill a background
+    // page without firing unload events or running a pending timer.
+    const saved = drafts.write(
+      draftSlot,
+      draft,
+      value,
+      nextDate,
+      draft ? draft.originalVersion : originalVersion,
+    );
+    if (saved) setDraft(saved);
+    setStorageError(!saved);
+    onDirty?.(!saved);
+  }
+  function resetWorkout() {
+    const nextDate = editingId
+      ? initialDate
+      : dayInZone(new Date(), settings.timezone);
+    setDate(nextDate);
+    setData(freshSession(nextDate));
+    setOpenNotes([]);
+    setFinished(false);
+    setDraft(null);
+    setStorageError(false);
+    onDirty?.(false);
   }
   function updateExercise(
     index: number,
@@ -280,19 +324,12 @@ export function WorkoutLogger({
     <Card className="workout-finished">
       <Check size={28} />
       <h2>Workout saved.</h2>
-      <button
-        className="button secondary"
-        onClick={() => {
-          setData(freshSession());
-          setOpenNotes([]);
-          setFinished(false);
-        }}
-      >
+      <button className="button secondary" onClick={resetWorkout}>
         Log another workout
       </button>
     </Card>
   ) : (
-    <>
+    <fieldset className="workout-fields" disabled={saving}>
       <div className="workout-day-heading">
         <div>
           <p className="eyebrow">
@@ -306,6 +343,47 @@ export function WorkoutLogger({
           <span className="muted">{date}</span>
         )}
       </div>
+      <div className="workout-autosave">
+        {storageError ? (
+          <span role="alert">
+            Draft unavailable. Save the session before leaving.
+          </span>
+        ) : (
+          <span role="status">
+            <Save size={15} />
+            {draft
+              ? loaded.draft === draft
+                ? "Draft restored"
+                : "Draft saved"
+              : "Auto-save"}{" "}
+            · {demo ? "this tab" : "this device"}
+          </span>
+        )}
+        {draft && (
+          <button
+            className="text-button"
+            onClick={() => {
+              if (
+                !confirm(
+                  "Discard this workout draft? Your completed sessions will stay unchanged.",
+                )
+              )
+                return;
+              if (drafts.remove(draftSlot, draft)) resetWorkout();
+              else setStorageError(true);
+            }}
+          >
+            Discard draft
+          </button>
+        )}
+      </div>
+      {staleEdit && (
+        <p role="alert">
+          The completed session changed after this draft was started. Review
+          your notes before discarding the draft and reopening the latest
+          version.
+        </p>
+      )}
       <div className="workout-grid">
         {data.exercises.map((exercise, index) => {
           const plates = exercise.loadMode === "plates";
@@ -665,10 +743,7 @@ export function WorkoutLogger({
             <input
               type="date"
               value={date}
-              onChange={(e) => {
-                setDate(e.target.value);
-                onDirty?.(true);
-              }}
+              onChange={(e) => update(data, e.target.value)}
             />
           </Field>
         </div>
@@ -699,7 +774,14 @@ export function WorkoutLogger({
         )}
       </details>
       <div className="workout-save">
+        {draft && !storageError && (
+          <p className="small muted">
+            Your draft stays {demo ? "in this tab" : "on this device"}. Save to
+            add the workout to your history.
+          </p>
+        )}
         <Action
+          disabled={staleEdit}
           onClick={async () => {
             if (
               data.exercises.some((e) =>
@@ -713,15 +795,26 @@ export function WorkoutLogger({
               throw new Error(
                 "Enter plate counts as whole numbers of zero or more.",
               );
-            await onSave(date, data);
-            setFinished(true);
-            onDirty?.(false);
+            setSaving(true);
+            try {
+              await onSave(
+                date,
+                data,
+                (!storageError && draft?.requestId) || crypto.randomUUID(),
+              );
+              if (draft) drafts.remove(draftSlot, draft);
+              setDraft(null);
+              setFinished(true);
+              onDirty?.(false);
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <Check size={18} /> Save completed session
         </Action>
       </div>
-    </>
+    </fieldset>
   );
   return inline ? (
     <div className="workout-logger">{content}</div>
